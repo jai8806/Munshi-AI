@@ -147,3 +147,17 @@ def test_voice_sent_after_text_when_enabled(client, monkeypatch):
     client.post("/webhook", json={"entry": [{"changes": [{"value": {"messages": [
         {"id": "wamid.v2", "from": "919800000000", "type": "image", "image": {"id": "m1"}}]}}]}]})
     assert calls == [("919800000000", "posted")]
+
+
+def test_kannada_templates():
+    assert voice.voice_text(result(), "kn-IN") == (
+        "Sri Lakshmi Traders ಅವರ ಬಿಲ್ ಸಿಕ್ಕಿತು. ಒಟ್ಟು 11,800 ರೂಪಾಯಿ, ಅದರಲ್ಲಿ ಜಿಎಸ್‌ಟಿ 1,800 ರೂಪಾಯಿ. "
+        "ಲೆಕ್ಕದ ಪುಸ್ತಕಕ್ಕೆ ಸೇರಿಸಿದ್ದೇನೆ.")
+    assert "ಅಕೌಂಟೆಂಟ್" in voice.voice_text(result("review"), "kn-IN")
+    assert "ಈಗಾಗಲೇ" in voice.voice_text(result("duplicate"), "kn-IN")
+    assert voice.voice_text(result("rejected"), "kn-IN").startswith("ಕ್ಷಮಿಸಿ")
+
+
+def test_every_language_has_every_status():
+    keys = set(voice.TEMPLATES["en-IN"])
+    assert all(set(t) == keys for t in voice.TEMPLATES.values())
