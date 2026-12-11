@@ -3,8 +3,8 @@
 About an hour, mostly waiting on Meta. Do the steps in order. Nothing secret goes in the repo:
 every key is typed into Render or Supabase.
 
-## 0. Merge the code to `main`
-Render deploys a branch. Merge `claude/scaffold-flow1` into `main` (or pick that branch in step 4).
+## 0. Deploy from `main`
+Render deploys a branch. All work is merged into `main`; pick `main` in step 4.
 
 ## 1. Supabase (10 min)
 1. supabase.com → New project. Region: **Mumbai (ap-south-1)**.
@@ -19,7 +19,9 @@ Free projects pause after about a week without activity. The finale is 27 Dec: o
 1. aistudio.google.com → Get API key.
 2. Locally: put it in `.env`, then run `python scripts/check_gemini.py` and pick the newest
    non-preview Flash model for `GEMINI_MODEL`.
-3. Run `python scripts/try_bill.py some-bill.jpg` on 3–4 real bill photos before going further.
+3. Run `python scripts/check_bills.py`: the four SIMULATED demo bills must all PASS with real Gemini.
+   Then put 8–10 real bill photos in `fixtures/bills/real/` (gitignored; see `fixtures/bills/README.md`)
+   and run it on that folder too.
 
 ## 2b. Sarvam voice (5 min)
 1. dashboard.sarvam.ai → API key.
@@ -72,12 +74,14 @@ python scripts/smoke_deployed.py https://munshi-api-xxxx.onrender.com \
   --api-token <API_TOKEN> --verify-token <WHATSAPP_VERIFY_TOKEN> --app-secret <WHATSAPP_APP_SECRET>
 ```
 All checks must pass. This also proves the Supabase connection works.
+Add `--rehearsal` to also reset the demo data and check every demo figure (₹4,320, ₹6,920, ₹500, ₹34.13).
+It wipes the store, so only with `DEMO_SEED=1` on the demo deployment.
 
 ## 7. First live run
 From a verified phone, message the test number:
 1. `hi` → help text. (Also opens the 24-hour reply window.)
 2. `ITC` → ₹4,320 at risk. `NUDGE` → three supplier messages. `3B` → the return summary.
-3. A bill photo → "Received", then the extracted summary.
+3. The demo bills in `fixtures/bills/demo/` → posted, review, duplicate, review (see `REHEARSAL.md`).
 4. Open the dashboard URL, sign in, and check that the bill appears.
 
 If nothing comes back: Render → munshi-api → Logs. "WhatsApp send failed 400/131030" means the phone
@@ -85,8 +89,6 @@ isn't in the test number's recipient list.
 
 ## Demo-day checklist
 - [ ] Message the bot from the demo phone within 24 h before going on stage.
-- [ ] Smoke test passes.
-- [ ] Dashboard → sidebar → Rehearsal → **Reset demo data**, so the counts start clean.
-- [ ] Bill photos for the demo on the phone: one clean, one handwritten, one duplicate of a demo bill,
-      one with a wrong GSTIN.
+- [ ] `smoke_deployed.py ... --rehearsal` passes (it also resets the demo data, so counts start clean).
+- [ ] Demo bills `fixtures/bills/demo/01..04` on the phone. Run sheet: `REHEARSAL.md`.
 - [ ] A screen recording of a full run, in case the venue Wi-Fi fails.

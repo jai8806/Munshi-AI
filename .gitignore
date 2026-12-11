@@ -10,3 +10,6 @@ data/
 *.ogg
 *.wav
 lyzr/munshi_tools.openapi.json
+# Real bill photos carry real suppliers' details; the repo is public.
+fixtures/bills/real/*
+!fixtures/bills/real/expected.example.json

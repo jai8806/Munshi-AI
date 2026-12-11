@@ -1,0 +1,14 @@
+{
+  "_note": "Copy to expected.json (gitignored) and fill in from the paper bills. status: posted | review | duplicate | rejected. issues: codes that must be raised, e.g. gstin_invalid, total_mismatch, low_confidence, tax_mismatch.",
+  "seed_demo_ledger": false,
+  "bills": {
+    "01_printed_clean.jpg": {
+      "status": "posted",
+      "issues": [],
+      "fields": {"supplier_gstin": "29XXXXX0000X1ZX", "invoice_number": "INV/123", "invoice_date": "2026-11-28",
+                 "taxable_value": "1000.00", "total_amount": "1180.00"}
+    },
+    "02_same_bill_again.jpg": {"status": "duplicate"},
+    "03_handwritten.jpg": {"status": "review", "issues": ["low_confidence"]}
+  }
+}

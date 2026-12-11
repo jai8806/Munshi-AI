@@ -31,6 +31,7 @@ app/main.py (webhook) | app/whatsapp.py | app/extract.py | app/pipeline.py
 app/validators.py (GSTIN mod-36, tax math, dedupe on GSTIN+invoice no+amount,
 imagehash secondary) | app/rules.json | app/db.py | app/reconcile.py (ITC at risk)
 app/demo.py (seed fixture ledger, run_reconciliation) | fixtures/ledger_demo.json
+app/billcheck.py (run a folder of bill photos vs expected.json) | fixtures/bills/demo, fixtures/bills/real
 app/api.py (/api/*, X-API-Key = API_TOKEN) | app/review.py (accountant approve/reject; re-validates, never posts duplicates)
 app/agent_client.py (Lyzr wrapper + fallback) | app/voice.py
 fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
@@ -39,13 +40,16 @@ fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 ## Build order
 1. [x] Webhook receives image, replies "received"
 2. [x] Gemini extraction -> validators -> ledger row
-3. [~] Dedupe + wrong-GSTIN flagged, low confidence -> review queue (logic done; needs real-bill testing)
+3. [~] Dedupe + wrong-GSTIN flagged, low confidence -> review queue. SIMULATED demo bills in fixtures/bills/demo
+   (scripts/make_demo_bills.py, tests/test_bill_fixtures.py); scripts/check_bills.py runs them and
+   fixtures/bills/real/ (gitignored) through real Gemini. Left: run it with a key on real photos.
 4. [x] Reconcile vs mock 2B -> "Rs X ITC at risk" + supplier nudge draft
 5. [x] Streamlit: review queue, ledger, ITC table, audit log
 6. [x] Reconciliation agent (app/agent_client.py): Lyzr -> Gemini -> code summary, number guard on every reply; tools spec via scripts/export_lyzr_tools.py; instructions in lyzr/reconciliation_agent.md
 7. [x] GSTR-3B totals + JSON export, late-fee calculator (app/returns.py)
 8. [x] Bulbul voice reply in Flow 1 (app/voice.py: template text -> Sarvam WAV -> ffmpeg OGG/Opus -> WhatsApp audio; VOICE_REPLIES=1)
-9. [~] Deploy (render.yaml, Dockerfiles, DEPLOY.md, scripts/smoke_deployed.py ready; not yet deployed), rehearse, record video
+9. [~] Deploy (render.yaml, Dockerfiles, DEPLOY.md, scripts/smoke_deployed.py --rehearsal ready; not yet deployed),
+   rehearse with REHEARSAL.md, record video. Demo voice is Hindi (VOICE_LANGUAGE=hi-IN), decided 11 Dec.
 
 ## Late fee and interest (app/returns.py, rules.json)
 Two separate charges. Late fee: Rs 25/day per Act (CGST, SGST), Rs 10/day per Act for nil returns,
@@ -62,6 +66,7 @@ interest 34.13. Sales come from fixtures/sales_demo.json (SIMULATED). WhatsApp c
 - `uvicorn app.main:app --reload --port 8000`
 - `streamlit run dashboard/app.py` (reads MUNSHI_API_URL, API_TOKEN; only talks to /api)
 - `python scripts/check_gemini.py` lists Flash models your key can use.
+- `python scripts/check_bills.py [folder]` checks bill photos with real Gemini against expected.json.
 - `python scripts/try_voice.py` writes the voice reply to munshi_voice.ogg (needs SARVAM_API_KEY).
 - Sarvam field names come from their SDK: `language_code` (not target_language_code).
 
