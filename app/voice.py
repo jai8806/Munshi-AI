@@ -60,6 +60,15 @@ TEMPLATES = {
         "rejected": "Sorry, I could not read that bill. Please send a clearer photo.",
         "unknown_supplier": "the supplier",
     },
+    # Spoken Kannada for a Karnataka shop owner: everyday words ("ಬಿಲ್", "ಅಕೌಂಟೆಂಟ್", "ಜಿಎಸ್‌ಟಿ")
+    # rather than formal ones. Have a native speaker listen via scripts/try_voice.py --lang kn-IN.
+    "kn-IN": {
+        "posted": "{supplier} ಅವರ ಬಿಲ್ ಸಿಕ್ಕಿತು. ಒಟ್ಟು {total} ರೂಪಾಯಿ, ಅದರಲ್ಲಿ ಜಿಎಸ್‌ಟಿ {gst} ರೂಪಾಯಿ. ಲೆಕ್ಕದ ಪುಸ್ತಕಕ್ಕೆ ಸೇರಿಸಿದ್ದೇನೆ.",
+        "review": "{supplier} ಅವರ ಬಿಲ್ ಸಿಕ್ಕಿತು, ಆದರೆ ಕೆಲವು ವಿವರಗಳನ್ನು ಪರಿಶೀಲಿಸಬೇಕು. ನಿಮ್ಮ ಅಕೌಂಟೆಂಟ್ ನೋಡಿದ ನಂತರ ಲೆಕ್ಕಕ್ಕೆ ಸೇರಿಸುತ್ತಾರೆ.",
+        "duplicate": "{supplier} ಅವರ ಈ ಬಿಲ್ ಈಗಾಗಲೇ ಬಂದಿದೆ, ಅದಕ್ಕೆ ಮತ್ತೆ ಸೇರಿಸಿಲ್ಲ.",
+        "rejected": "ಕ್ಷಮಿಸಿ, ಬಿಲ್ ಓದಲು ಆಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ಪಷ್ಟವಾದ ಫೋಟೋ ಮತ್ತೆ ಕಳುಹಿಸಿ.",
+        "unknown_supplier": "ಸಪ್ಲೈಯರ್",
+    },
 }
 
 
