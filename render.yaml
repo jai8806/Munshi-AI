@@ -1,0 +1,73 @@
+# Render Blueprint: New > Blueprint > pick this repo. Creates the API and the dashboard.
+# Secrets marked sync: false are asked for once in the Render UI; nothing secret lives in this file.
+services:
+  - type: web
+    name: munshi-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: starter          # paid plan: free instances sleep and the first WhatsApp reply takes 30-60 s
+    healthCheckPath: /health
+    envVars:
+      - key: API_TOKEN
+        generateValue: true
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
+      - key: WHATSAPP_VERIFY_TOKEN
+        generateValue: true
+      - key: WHATSAPP_APP_SECRET
+        sync: false
+      - key: GRAPH_API_VERSION
+        value: v23.0
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        value: bills
+      - key: BUSINESS_NAME
+        value: Sharma Kirana & General Stores
+      - key: BUSINESS_GSTIN
+        value: 29ABRPS4821K1ZW
+      - key: DEMO_SEED
+        value: "1"
+      - key: LYZR_API_KEY
+        sync: false
+      - key: LYZR_AGENT_ID
+        sync: false
+      - key: VOICE_REPLIES
+        value: "1"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SARVAM_MODEL
+        value: bulbul:v3
+      - key: VOICE_LANGUAGE
+        value: hi-IN
+
+  - type: web
+    name: munshi-dashboard
+    runtime: docker
+    dockerfilePath: ./dashboard/Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: starter
+    envVars:
+      - key: MUNSHI_API_URL          # private network address of the API
+        fromService:
+          type: web
+          name: munshi-api
+          property: hostport
+      - key: API_TOKEN
+        fromService:
+          type: web
+          name: munshi-api
+          envVarKey: API_TOKEN
+      - key: DASHBOARD_PASSWORD
+        sync: false

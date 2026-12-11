@@ -1,0 +1,13 @@
+{
+  "_note": "SIMULATED purchase ledger for the demo shop, Nov 2026. All GSTINs are fictional but checksum-valid. Hand-check: book ITC 10,600; at risk 2,160 + 1,440 + 720 = 4,320; safe 6,280.",
+  "business": {"name": "Sharma Kirana & General Stores", "gstin": "29ABRPS4821K1ZW"},
+  "entries": [
+    {"supplier_name": "Sri Lakshmi Traders", "supplier_gstin": "29AAKFS7310M1ZO", "invoice_number": "SLT/26-27/0042", "invoice_date": "2026-11-03", "taxable_value": "10000.00", "cgst": "900.00", "sgst": "900.00", "igst": "0.00", "cess": "0.00", "total_amount": "11800.00"},
+    {"supplier_name": "Annapurna Oils", "supplier_gstin": "29AAHFA2264Q1ZY", "invoice_number": "AO/1123", "invoice_date": "2026-11-05", "taxable_value": "20000.00", "cgst": "500.00", "sgst": "500.00", "igst": "0.00", "cess": "0.00", "total_amount": "21000.00"},
+    {"supplier_name": "Annapurna Oils", "supplier_gstin": "29AAHFA2264Q1ZY", "invoice_number": "AO/1158", "invoice_date": "2026-11-19", "taxable_value": "6000.00", "cgst": "150.00", "sgst": "150.00", "igst": "0.00", "cess": "0.00", "total_amount": "6300.00"},
+    {"supplier_name": "Kaveri Biscuits Distributors", "supplier_gstin": "29AAJFK5096R1Z8", "invoice_number": "KBD/2026/311", "invoice_date": "2026-11-08", "taxable_value": "12000.00", "cgst": "1080.00", "sgst": "1080.00", "igst": "0.00", "cess": "0.00", "total_amount": "14160.00"},
+    {"supplier_name": "Ganesh Plastics", "supplier_gstin": "27AAKFG3381N1ZV", "invoice_number": "GP/MH/0775", "invoice_date": "2026-11-12", "taxable_value": "8000.00", "cgst": "0.00", "sgst": "0.00", "igst": "1440.00", "cess": "0.00", "total_amount": "9440.00"},
+    {"supplier_name": "Nandini Dairy Agency", "supplier_gstin": "29AAHFN6612D1ZC", "invoice_number": "NDA-2026-0912", "invoice_date": "2026-11-15", "taxable_value": "24000.00", "cgst": "600.00", "sgst": "600.00", "igst": "0.00", "cess": "0.00", "total_amount": "25200.00"},
+    {"supplier_name": "Mysore Soaps Wholesale", "supplier_gstin": "29AAMFM1407H1Z9", "invoice_number": "MSW-1187", "invoice_date": "2026-11-22", "taxable_value": "15000.00", "cgst": "1350.00", "sgst": "1350.00", "igst": "0.00", "cess": "0.00", "total_amount": "17700.00"}
+  ]
+}

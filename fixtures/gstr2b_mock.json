@@ -1,0 +1,24 @@
+{
+  "_simulated": "SIMULATED GSTR-2B for the demo shop, Nov 2026. Layout follows the portal's JSON download (data.docdata.b2b[].inv[]); verify against a real download. Seeded: Kaveri Biscuits and Ganesh Plastics have not filed; Nandini Dairy uploaded taxable 9,600 instead of 24,000; Mysore Soaps uploaded the invoice number as MSW/1187; Coastal Spices uploaded a bill that is not in the books.",
+  "data": {
+    "gstin": "29ABRPS4821K1ZW",
+    "rtnprd": "112026",
+    "version": "1.0",
+    "gendt": "14-12-2026",
+    "docdata": {
+      "b2b": [
+        {"ctin": "29AAKFS7310M1ZO", "trdnm": "SRI LAKSHMI TRADERS", "supfildt": "10-12-2026", "supprd": "112026",
+         "inv": [{"inum": "SLT/26-27/0042", "typ": "R", "dt": "03-11-2026", "val": 11800, "pos": "29", "rev": "N", "itcavl": "Y", "rsn": "", "diffprcnt": 1, "srctyp": "", "irn": "", "irngendate": "", "txval": 10000, "igst": 0, "cgst": 900, "sgst": 900, "cess": 0}]},
+        {"ctin": "29AAHFA2264Q1ZY", "trdnm": "ANNAPURNA OILS", "supfildt": "11-12-2026", "supprd": "112026",
+         "inv": [{"inum": "AO/1123", "typ": "R", "dt": "05-11-2026", "val": 21000, "pos": "29", "rev": "N", "itcavl": "Y", "rsn": "", "diffprcnt": 1, "srctyp": "", "irn": "", "irngendate": "", "txval": 20000, "igst": 0, "cgst": 500, "sgst": 500, "cess": 0},
+                 {"inum": "AO/1158", "typ": "R", "dt": "19-11-2026", "val": 6300, "pos": "29", "rev": "N", "itcavl": "Y", "rsn": "", "diffprcnt": 1, "srctyp": "", "irn": "", "irngendate": "", "txval": 6000, "igst": 0, "cgst": 150, "sgst": 150, "cess": 0}]},
+        {"ctin": "29AAHFN6612D1ZC", "trdnm": "NANDINI DAIRY AGENCY", "supfildt": "09-12-2026", "supprd": "112026",
+         "inv": [{"inum": "NDA-2026-0912", "typ": "R", "dt": "15-11-2026", "val": 10080, "pos": "29", "rev": "N", "itcavl": "Y", "rsn": "", "diffprcnt": 1, "srctyp": "", "irn": "", "irngendate": "", "txval": 9600, "igst": 0, "cgst": 240, "sgst": 240, "cess": 0}]},
+        {"ctin": "29AAMFM1407H1Z9", "trdnm": "MYSORE SOAPS WHOLESALE", "supfildt": "11-12-2026", "supprd": "112026",
+         "inv": [{"inum": "MSW/1187", "typ": "R", "dt": "22-11-2026", "val": 17700, "pos": "29", "rev": "N", "itcavl": "Y", "rsn": "", "diffprcnt": 1, "srctyp": "", "irn": "", "irngendate": "", "txval": 15000, "igst": 0, "cgst": 1350, "sgst": 1350, "cess": 0}]},
+        {"ctin": "29AAFFC8853B1ZE", "trdnm": "COASTAL SPICES", "supfildt": "08-12-2026", "supprd": "112026",
+         "inv": [{"inum": "CS/0456", "typ": "R", "dt": "26-11-2026", "val": 1890, "pos": "29", "rev": "N", "itcavl": "Y", "rsn": "", "diffprcnt": 1, "srctyp": "", "irn": "", "irngendate": "", "txval": 1800, "igst": 0, "cgst": 45, "sgst": 45, "cess": 0}]}
+      ]
+    }
+  }
+}

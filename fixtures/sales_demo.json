@@ -1,0 +1,10 @@
+{
+  "_note": "SIMULATED outward supplies for the demo shop, Nov 2026 (Munshi only reads purchase bills; in a real deployment sales come from the billing app or the owner's daily total). All intra-state B2C. Output tax: 6,000 + 7,200 = 13,200 (CGST 6,600 + SGST 6,600).",
+  "business": {"name": "Sharma Kirana & General Stores", "gstin": "29ABRPS4821K1ZW", "prev_fy_turnover": 9600000, "filing": "monthly"},
+  "period": "112026",
+  "outward": [
+    {"rate_percent": 5, "taxable_value": "120000.00", "cgst": "3000.00", "sgst": "3000.00", "igst": "0.00", "cess": "0.00"},
+    {"rate_percent": 18, "taxable_value": "40000.00", "cgst": "3600.00", "sgst": "3600.00", "igst": "0.00", "cess": "0.00"}
+  ],
+  "exempt_nil_taxable": "35000.00"
+}
