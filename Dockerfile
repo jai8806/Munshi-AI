@@ -11,6 +11,7 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
 COPY fixtures ./fixtures
+COPY lyzr ./lyzr
 
 ENV PORT=8000
 # One worker: the webhook's retry guard and the in-memory store live in-process.

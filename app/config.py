@@ -28,6 +28,9 @@ class Settings:
     sales_path: str = os.getenv("SALES_PATH", "")
     api_token: str = os.getenv("API_TOKEN", "")
 
+    lyzr_api_key: str = os.getenv("LYZR_API_KEY", "")
+    lyzr_agent_id: str = os.getenv("LYZR_AGENT_ID", "")
+
     sarvam_api_key: str = os.getenv("SARVAM_API_KEY", "")
     sarvam_model: str = os.getenv("SARVAM_MODEL", "bulbul:v3")
     sarvam_speaker: str = os.getenv("SARVAM_SPEAKER", "")

@@ -9,3 +9,4 @@ __pycache__/
 data/
 *.ogg
 *.wav
+lyzr/munshi_tools.openapi.json

@@ -42,7 +42,7 @@ fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 3. [~] Dedupe + wrong-GSTIN flagged, low confidence -> review queue (logic done; needs real-bill testing)
 4. [x] Reconcile vs mock 2B -> "Rs X ITC at risk" + supplier nudge draft
 5. [x] Streamlit: review queue, ledger, ITC table, audit log
-6. [ ] Lyzr Reconciliation agent wrapping step 4 tools (fallback: direct Gemini)
+6. [x] Reconciliation agent (app/agent_client.py): Lyzr -> Gemini -> code summary, number guard on every reply; tools spec via scripts/export_lyzr_tools.py; instructions in lyzr/reconciliation_agent.md
 7. [x] GSTR-3B totals + JSON export, late-fee calculator (app/returns.py)
 8. [x] Bulbul voice reply in Flow 1 (app/voice.py: template text -> Sarvam WAV -> ffmpeg OGG/Opus -> WhatsApp audio; VOICE_REPLIES=1)
 9. [~] Deploy (render.yaml, Dockerfiles, DEPLOY.md, scripts/smoke_deployed.py ready; not yet deployed), rehearse, record video

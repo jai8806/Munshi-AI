@@ -13,6 +13,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
 from app import voice, whatsapp
+from app.agent_client import answer_question
 from app.api import router as api_router
 from app.config import get_settings
 from app.db import get_store
@@ -43,10 +44,12 @@ HELP_TEXT = ("🙏 Namaste! I'm Munshi, your bill clerk.\n"
              "💰 Send ITC: I check your GST credit against GSTR-2B.\n"
              "✉️ Send NUDGE: ready-to-forward messages for suppliers who haven't uploaded your bills.\n"
              "📅 Send 3B: what your GSTR-3B will cost, when it's due, and what a late day costs.\n"
+             "💬 Or just ask, e.g. \"Kaveri ka kitna atka hai?\"\n"
              "We prepare your books; you or your CA file the returns.")
 
 ITC_WORDS = {"itc", "2b", "gstr2b", "gstr-2b", "credit", "gst credit"}
 NUDGE_WORDS = {"nudge", "nudges", "remind", "reminder"}
+GREETINGS = {"hi", "hello", "hey", "help", "namaste", "namaskar", "menu", "start", "hii"}
 DUE_WORDS = {"3b", "gstr3b", "gstr-3b", "due", "return", "late fee"}
 
 
@@ -76,8 +79,13 @@ def handle_text(sender: str, body: str) -> None:
             whatsapp.send_text(sender, f"✉️ {len(nudges)} message(s) to forward. Long-press → Forward to the supplier:")
             for _, text in nudges:
                 whatsapp.send_text(sender, text)
-        else:
+        elif word in GREETINGS or len(word) < 3:
             whatsapp.send_text(sender, HELP_TEXT)
+        else:
+            store = get_store()
+            ans = answer_question(body, recon=run_reconciliation(store), draft=build_draft(store), owner_id=sender)
+            log.info("agent answer via %s%s", ans.source, f" (skipped: {ans.rejected})" if ans.rejected else "")
+            whatsapp.send_text(sender, ans.text)
     except Exception:
         log.exception("text command failed: %r", body)
         whatsapp.send_text(sender, "❌ Something went wrong. Please try again.")

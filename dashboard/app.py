@@ -232,6 +232,20 @@ with tab_itc:
         "At risk": inr(l["at_risk"]), "Note": l["note"],
     } for l in rec["lines"]]), hide_index=True, use_container_width=True)
 
+    st.markdown("#### Ask Munshi")
+    st.caption("The reconciliation agent answers from the figures above. Any amount it didn't get from "
+               "Munshi's code is rejected, and the next backend answers instead.")
+    with st.form("ask"):
+        q = st.text_input("Question", placeholder="Kaveri ka kitna atka hai? / Which supplier should I chase first?")
+        asked = st.form_submit_button("Ask")
+    if asked and q.strip():
+        with st.spinner("Asking the agent…"):
+            ans = post("/api/agent/ask", {"question": q, "owner_id": f"dashboard-{actor}"})
+        st.info(ans["answer"])
+        label = {"lyzr": "Lyzr agent", "gemini": "Gemini (fallback)", "template": "code summary (fallback)"}
+        st.caption(f"Answered by: **{label.get(ans['source'], ans['source'])}**"
+                   + (f" · skipped: {'; '.join(ans['skipped'])}" if ans["skipped"] else ""))
+
     if rec["nudges"]:
         st.markdown("#### Messages to send suppliers")
         st.caption("Drafted from the figures above. Copy and send on WhatsApp.")

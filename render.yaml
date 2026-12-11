@@ -38,6 +38,10 @@ services:
         value: 29ABRPS4821K1ZW
       - key: DEMO_SEED
         value: "1"
+      - key: LYZR_API_KEY
+        sync: false
+      - key: LYZR_AGENT_ID
+        sync: false
       - key: VOICE_REPLIES
         value: "1"
       - key: SARVAM_API_KEY

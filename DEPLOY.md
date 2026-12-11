@@ -54,6 +54,18 @@ Free projects pause after about a week without activity. The finale is 27 Dec: o
    - Verify token: the value from step 1 → **Verify and save**.
 3. Webhook fields → **messages** → Subscribe.
 
+## 5b. Lyzr reconciliation agent (15 min, time-box it)
+Without Lyzr keys, Gemini answers the owner's questions directly. Nothing breaks.
+1. studio.lyzr.ai → create an agent ("Munshi Reconciliation"). Paste `lyzr/reconciliation_agent.md` as
+   its instructions. Pick a capable model.
+2. Optional, the "agent calls our tools" part: run
+   `python scripts/export_lyzr_tools.py https://munshi-api-xxxx.onrender.com`, then in Studio add a
+   custom tool from the OpenAPI file `lyzr/munshi_tools.openapi.json`, with header `X-API-Key` = your
+   `API_TOKEN`. Attach it to the agent.
+3. Copy the agent ID and your Lyzr API key into Render (`LYZR_AGENT_ID`, `LYZR_API_KEY`).
+4. Dashboard → ITC tab → Ask Munshi → "Kaveri ka kitna atka hai?". The caption must say
+   **Answered by: Lyzr agent**. If it says Gemini, the "skipped" text tells you why.
+
 ## 6. Smoke test (1 min, before every rehearsal)
 ```bash
 python scripts/smoke_deployed.py https://munshi-api-xxxx.onrender.com \

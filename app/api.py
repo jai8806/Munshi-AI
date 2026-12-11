@@ -185,3 +185,18 @@ def late_fee_calc(days_late: int, prev_fy_turnover: Decimal, nil_return: bool = 
     fee = late_fee(days_late, nil_return=nil_return, prev_fy_turnover=prev_fy_turnover)
     intr = interest(cash_tax, days_late)
     return {"late_fee": fee.to_dict(), "interest": str(intr), "total": str(fee.total + intr)}
+
+
+class AskBody(BaseModel):
+    question: str
+    owner_id: str = "dashboard"
+
+
+@router.post("/agent/ask")
+def agent_ask(body: AskBody):
+    """The reconciliation agent's answer, which backend gave it, and why earlier backends were skipped."""
+    from app.agent_client import answer_question
+    store = get_store()
+    ans = answer_question(body.question, recon=run_reconciliation(store), draft=build_draft(store),
+                          owner_id=body.owner_id)
+    return {"answer": ans.text, "source": ans.source, "skipped": ans.rejected}

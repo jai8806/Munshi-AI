@@ -11,6 +11,7 @@ posts it to the ledger or sends it to the accountant for review, and replies on 
 - [x] Flow 3: ITC at risk vs GSTR-2B (SIMULATED 2B), supplier-wise, with drafted supplier nudges
 - [x] Accountant dashboard (Streamlit): review queue with bill image, ledger, ITC at risk, audit log
 - [x] GSTR-3B draft (set-off per Rule 88A, JSON for CA review), late fee and interest calculator
+- [x] Reconciliation agent on Lyzr: owner asks in plain Hindi/English; every rupee in the answer is checked against code-computed figures
 - [x] Voice reply after each bill (Sarvam Bulbul, Hindi or English), sent as a WhatsApp voice note
 
 ## How a bill is checked
@@ -56,6 +57,14 @@ Demo data (`fixtures/`) is SIMULATED and hand-checkable: ₹4,320 at risk = 2,16
   (Notification 19/2021-CT); interest 18% p.a. on the cash tax for each day late.
 - WhatsApp **3B**: due date, cash to pay, cost of each late day. Dashboard: pick a filing date to see the
   cost, plus a stand-alone calculator. JSON draft in the GSTR-3B table layout, for the CA to check.
+
+## Reconciliation agent (Lyzr)
+Any WhatsApp text that isn't a command ("Kaveri ka kitna atka hai?") goes to the reconciliation agent
+on Lyzr Agent Studio, together with FACTS computed by code (ITC at risk, suppliers, 3B cash, late fee).
+**Code checks the answer:** every rupee amount in it must appear in FACTS, or the answer is thrown
+away. Chain: Lyzr → Gemini directly → the code-built summary, so the owner always gets a correct reply.
+The agent can also call Munshi's read-only tools (`reconcile`, `gstr3b`, `late_fee`) via the OpenAPI
+file from `scripts/export_lyzr_tools.py`. Dashboard → ITC tab → **Ask Munshi** shows which backend answered.
 
 ## Run locally
 
