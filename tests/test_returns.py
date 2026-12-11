@@ -177,3 +177,15 @@ def test_whatsapp_3b_command(client):
     client.post("/webhook", json={"entry": [{"changes": [{"value": {"messages": [
         {"id": "wamid.3b", "from": "919800000000", "type": "text", "text": {"body": "3B"}}]}}]}]})
     assert "GSTR-3B for Nov 2026" in client.sent[-1][1] and "₹6,920.00" in client.sent[-1][1]
+
+
+def test_demo_reset_only_in_demo_mode(client, monkeypatch):
+    import app.api as api
+    from app.config import Settings
+    seed_demo_ledger(client.store)
+    client.store.audit("x", None, {})
+    monkeypatch.setattr(api, "get_settings", lambda: Settings(demo_seed=False))
+    assert client.post("/api/demo/reset").status_code == 403
+    monkeypatch.setattr(api, "get_settings", lambda: Settings(demo_seed=True))
+    assert client.post("/api/demo/reset").json() == {"ok": True, "seeded": 7}
+    assert len(client.store.ledger) == 7 and len(client.store.audit_log) == 1  # just the seed entry

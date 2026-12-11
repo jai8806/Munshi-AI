@@ -1,6 +1,8 @@
-FROM python:3.12-slim
+# API + WhatsApp webhook. Build from the repo root: docker build .
+ARG PYTHON_IMAGE=python:3.12-slim
+FROM ${PYTHON_IMAGE}
 
-# ffmpeg converts Bulbul's WAV to OGG/Opus for WhatsApp voice notes (step 8).
+# ffmpeg converts Bulbul's WAV to OGG/Opus for WhatsApp voice notes.
 RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 
@@ -11,4 +13,5 @@ COPY app ./app
 COPY fixtures ./fixtures
 
 ENV PORT=8000
-CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]
+# One worker: the webhook's retry guard and the in-memory store live in-process.
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --forwarded-allow-ips='*'"]

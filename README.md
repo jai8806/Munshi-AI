@@ -61,7 +61,7 @@ Demo data (`fixtures/`) is SIMULATED and hand-checkable: ₹4,320 at risk = 2,16
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env   # fill in keys
 pytest -q
 uvicorn app.main:app --reload --port 8000
@@ -81,5 +81,6 @@ in the SQL editor and create a private storage bucket named `bills`.
 5. Message the bot first before each demo: replies only work within 24h of your last message.
 
 ## Deploy
-`Dockerfile` includes ffmpeg. Use a host plan that doesn't sleep when idle: a free instance that
-spins down makes the first demo message take 30–60 s.
+Step by step in [DEPLOY.md](DEPLOY.md): Supabase, Gemini, WhatsApp, Render Blueprint (`render.yaml`, two
+Docker services in Singapore), webhook, smoke test (`scripts/smoke_deployed.py`) and a demo-day checklist.
+The dashboard needs `DASHBOARD_PASSWORD`; the API needs `API_TOKEN`.

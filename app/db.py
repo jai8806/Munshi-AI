@@ -35,6 +35,7 @@ class Store(Protocol):
     def resolve_review(self, bill_id: str, by: str, resolution: dict) -> None: ...
     def audit_entries(self, limit: int = 100) -> list[dict]: ...
     def get_image(self, path: str) -> bytes: ...
+    def reset(self) -> None: ...
 
 
 # Bills in these states count for duplicate detection. Rejected/duplicate bills do not.
@@ -116,6 +117,9 @@ class MemoryStore:
 
     def get_image(self, path: str) -> bytes:
         return self.images[path]
+
+    def reset(self) -> None:
+        self.__init__()
 
 
 class SupabaseStore:
@@ -200,6 +204,15 @@ class SupabaseStore:
 
     def get_image(self, path: str) -> bytes:
         return self.client.storage.from_(self.bucket).download(path)
+
+    def reset(self) -> None:
+        """Delete every row (demo rehearsals only). Images stay in storage."""
+        nil = "00000000-0000-0000-0000-000000000000"
+        self.client.table("audit_log").delete().gte("id", 0).execute()
+        self.client.table("review_queue").delete().neq("id", nil).execute()
+        self.client.table("ledger_entries").delete().neq("id", nil).execute()
+        self.client.table("bills").update({"duplicate_of": None}).neq("id", nil).execute()
+        self.client.table("bills").delete().neq("id", nil).execute()
 
 
 _store: Optional[Any] = None

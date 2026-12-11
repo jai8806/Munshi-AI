@@ -7,6 +7,7 @@ server, computed in code; this file only displays and sends accountant actions.
 """
 from __future__ import annotations
 
+import hmac
 import json
 import os
 from datetime import date
@@ -20,9 +21,23 @@ from dotenv import load_dotenv
 load_dotenv()
 
 API = os.getenv("MUNSHI_API_URL", "http://localhost:8000").rstrip("/")
+if "://" not in API:  # Render's private network gives host:port
+    API = "http://" + API
 HEADERS = {"X-API-Key": os.getenv("API_TOKEN", "")}
+PASSWORD = os.getenv("DASHBOARD_PASSWORD", "")
 
 st.set_page_config(page_title="Munshi AI · Accountant", page_icon="🧾", layout="wide")
+
+if PASSWORD and not st.session_state.get("authed"):
+    st.title("🧾 Munshi AI · Accountant view")
+    with st.form("login"):
+        pw = st.text_input("Password", type="password")
+        if st.form_submit_button("Sign in", type="primary"):
+            if hmac.compare_digest(pw.encode(), PASSWORD.encode()):
+                st.session_state["authed"] = True
+                st.rerun()
+            st.error("Wrong password.")
+    st.stop()
 
 
 # ---------------------------------------------------------------- API helpers
@@ -73,6 +88,16 @@ st.session_state["actor"] = actor
 st.sidebar.caption(f"API: {API}")
 if st.sidebar.button("↻ Refresh"):
     st.rerun()
+if summary.get("simulated"):
+    with st.sidebar.expander("Rehearsal"):
+        sure = st.checkbox("Wipe all bills and reload the demo ledger")
+        if st.button("Reset demo data", disabled=not sure):
+            res = httpx.post(f"{API}/api/demo/reset", headers=HEADERS, timeout=60)
+            if res.status_code == 200:
+                st.toast(f"Demo reset: {res.json()['seeded']} bills loaded", icon="🔄")
+                st.rerun()
+            else:
+                st.error(res.json().get("detail", res.text))
 
 # ---------------------------------------------------------------- header
 

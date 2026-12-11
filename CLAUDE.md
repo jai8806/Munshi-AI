@@ -45,7 +45,7 @@ fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 6. [ ] Lyzr Reconciliation agent wrapping step 4 tools (fallback: direct Gemini)
 7. [x] GSTR-3B totals + JSON export, late-fee calculator (app/returns.py)
 8. [ ] Bulbul voice reply in Flow 1 (ffmpeg to OGG/Opus)
-9. [ ] Deploy, rehearse on deployed URL, record video
+9. [~] Deploy (render.yaml, Dockerfiles, DEPLOY.md, scripts/smoke_deployed.py ready; not yet deployed), rehearse, record video
 
 ## Late fee and interest (app/returns.py, rules.json)
 Two separate charges. Late fee: Rs 25/day per Act (CGST, SGST), Rs 10/day per Act for nil returns,
@@ -55,8 +55,10 @@ the due date. Set-off follows Rule 88A (IGST credit first). Demo: cash 6,920; fi
 interest 34.13. Sales come from fixtures/sales_demo.json (SIMULATED). WhatsApp command: 3B.
 
 ## Commands
-- `python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt`
+- `python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt`
 - `pytest -q`
+- `python scripts/smoke_deployed.py <url> --api-token .. --verify-token .. --app-secret ..` against a deployment
+- Demo reset: POST /api/demo/reset (only with DEMO_SEED=1) or dashboard sidebar → Rehearsal
 - `uvicorn app.main:app --reload --port 8000`
 - `streamlit run dashboard/app.py` (reads MUNSHI_API_URL, API_TOKEN; only talks to /api)
 - `python scripts/check_gemini.py` lists Flash models your key can use.

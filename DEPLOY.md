@@ -1,0 +1,74 @@
+# Deploying Munshi AI
+
+About an hour, mostly waiting on Meta. Do the steps in order. Nothing secret goes in the repo:
+every key is typed into Render or Supabase.
+
+## 0. Merge the code to `main`
+Render deploys a branch. Merge `claude/scaffold-flow1` into `main` (or pick that branch in step 4).
+
+## 1. Supabase (10 min)
+1. supabase.com → New project. Region: **Mumbai (ap-south-1)**.
+2. SQL Editor → paste `supabase/schema.sql` → Run.
+3. Storage → New bucket → name `bills`, **private**.
+4. Project Settings → API: copy the **Project URL** and the **service_role** key (not the anon key).
+
+Free projects pause after about a week without activity. The finale is 27 Dec: open the project on the
+25th or 26th and run the smoke test (step 6).
+
+## 2. Gemini (5 min)
+1. aistudio.google.com → Get API key.
+2. Locally: put it in `.env`, then run `python scripts/check_gemini.py` and pick the newest
+   non-preview Flash model for `GEMINI_MODEL`.
+3. Run `python scripts/try_bill.py some-bill.jpg` on 3–4 real bill photos before going further.
+
+## 3. WhatsApp Cloud API (20 min)
+1. developers.facebook.com → My Apps → Create app → type **Business** → add **WhatsApp**.
+2. WhatsApp → API Setup: note the **Phone number ID** of the test number. Under "To", add and verify
+   each phone that will message the bot (max 5: the team plus the demo phone).
+3. Permanent token: business.facebook.com → Settings → Users → **System users** → Add (Admin) →
+   Assign assets: your app (full control) → **Generate token** with `whatsapp_business_messaging` and
+   `whatsapp_business_management`, expiry **Never**. (The token on the API Setup page dies in 24 h.)
+4. App Dashboard → Settings → Basic → **App secret**.
+
+## 4. Render (15 min)
+1. render.com → New → **Blueprint** → choose this repo. It reads `render.yaml` and creates
+   `munshi-api` and `munshi-dashboard` in Singapore.
+2. Fill in the secrets it asks for: WhatsApp token, phone number ID, app secret, Gemini key and model,
+   Supabase URL and service key, and a dashboard password.
+   `API_TOKEN` and `WHATSAPP_VERIFY_TOKEN` are generated for you.
+3. Both services use the paid **Starter** plan: a free instance sleeps after 15 minutes and the first
+   WhatsApp reply then takes up to a minute. Check current prices on Render's pricing page. If money
+   is tight, put only the dashboard on Free.
+4. Wait for both deploys to go green. Note the API URL, e.g. `https://munshi-api-xxxx.onrender.com`.
+
+## 5. Connect the webhook (5 min)
+1. Render → munshi-api → Environment: copy the generated `WHATSAPP_VERIFY_TOKEN`.
+2. Meta → WhatsApp → **Configuration** → Webhook → Edit:
+   - Callback URL: `https://munshi-api-xxxx.onrender.com/webhook`
+   - Verify token: the value from step 1 → **Verify and save**.
+3. Webhook fields → **messages** → Subscribe.
+
+## 6. Smoke test (1 min, before every rehearsal)
+```bash
+python scripts/smoke_deployed.py https://munshi-api-xxxx.onrender.com \
+  --api-token <API_TOKEN> --verify-token <WHATSAPP_VERIFY_TOKEN> --app-secret <WHATSAPP_APP_SECRET>
+```
+All checks must pass. This also proves the Supabase connection works.
+
+## 7. First live run
+From a verified phone, message the test number:
+1. `hi` → help text. (Also opens the 24-hour reply window.)
+2. `ITC` → ₹4,320 at risk. `NUDGE` → three supplier messages. `3B` → the return summary.
+3. A bill photo → "Received", then the extracted summary.
+4. Open the dashboard URL, sign in, and check that the bill appears.
+
+If nothing comes back: Render → munshi-api → Logs. "WhatsApp send failed 400/131030" means the phone
+isn't in the test number's recipient list.
+
+## Demo-day checklist
+- [ ] Message the bot from the demo phone within 24 h before going on stage.
+- [ ] Smoke test passes.
+- [ ] Dashboard → sidebar → Rehearsal → **Reset demo data**, so the counts start clean.
+- [ ] Bill photos for the demo on the phone: one clean, one handwritten, one duplicate of a demo bill,
+      one with a wrong GSTIN.
+- [ ] A screen recording of a full run, in case the venue Wi-Fi fails.

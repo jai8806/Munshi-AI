@@ -151,6 +151,19 @@ def reconcile_api():
                        for sr, text in all_nudges(r, s.business_name, s.business_gstin)]}
 
 
+@router.post("/demo/reset")
+def demo_reset():
+    """Wipe all data and reseed the demo ledger. Only when DEMO_SEED=1 (never on a real shop's data)."""
+    if not get_settings().demo_seed:
+        raise HTTPException(status_code=403, detail="demo reset is only allowed with DEMO_SEED=1")
+    from app.demo import seed_demo_ledger
+    store = get_store()
+    store.reset()
+    from app import main
+    main._seen.clear()
+    return {"ok": True, "seeded": seed_demo_ledger(store)}
+
+
 @router.get("/gstr3b")
 def gstr3b(filed_on: Optional[date] = None):
     """Draft GSTR-3B for the reconciled period, plus cost of filing on `filed_on` (default: due date)."""
