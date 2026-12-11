@@ -14,7 +14,7 @@ from typing import Optional
 
 from app.db import Store
 from app.extract import ExtractionError, Extractor
-from app.models import BillExtraction, Issue, ProcessResult, money
+from app.models import BillExtraction, Issue, ProcessResult, inr, money  # noqa: F401 (inr re-exported)
 from app.validators import (
     dedupe_key,
     find_duplicate,
@@ -33,24 +33,6 @@ def image_phash(image: bytes) -> Optional[str]:
         return str(imagehash.phash(Image.open(io.BytesIO(image))))
     except Exception:  # PDFs and unreadable images just skip the secondary check
         return None
-
-
-def inr(amount: Optional[Decimal]) -> str:
-    """Rs 1,23,456.00 (Indian digit grouping)."""
-    if amount is None:
-        return "?"
-    sign = "-" if amount < 0 else ""
-    whole, frac = f"{abs(amount):.2f}".split(".")
-    if len(whole) > 3:
-        head, tail = whole[:-3], whole[-3:]
-        groups = []
-        while len(head) > 2:
-            groups.insert(0, head[-2:])
-            head = head[:-2]
-        if head:
-            groups.insert(0, head)
-        whole = ",".join(groups + [tail])
-    return f"{sign}₹{whole}.{frac}"
 
 
 def total_tax(b: BillExtraction) -> Decimal:
@@ -74,6 +56,22 @@ def bill_row_fields(b: BillExtraction) -> dict:
         "cgst": s(b.cgst), "sgst": s(b.sgst), "igst": s(b.igst), "cess": s(b.cess),
         "total_amount": s(b.total_amount),
         "extraction": b.model_dump(),
+    }
+
+
+def ledger_row(bill_id: str, fields: dict, itc_eligible: bool) -> dict:
+    """Purchase ledger entry from a bill's stored fields (strings in rupees)."""
+    return {
+        "bill_id": bill_id,
+        "entry_date": fields["invoice_date"],
+        "party_name": fields["supplier_name"],
+        "party_gstin": fields["supplier_gstin"],
+        "invoice_number": fields["invoice_number"],
+        "taxable_value": fields["taxable_value"],
+        "cgst": fields.get("cgst") or "0.00", "sgst": fields.get("sgst") or "0.00",
+        "igst": fields.get("igst") or "0.00", "cess": fields.get("cess") or "0.00",
+        "total_amount": fields["total_amount"],
+        "itc_eligible": itc_eligible,
     }
 
 
@@ -146,18 +144,7 @@ def process_bill(image: bytes, mime_type: str, *, store: Store, extractor: Extra
         result = ProcessResult(bill_id, "review", extraction, issues)
     else:
         store.update_bill(bill_id, {**fields, "status": "posted"})
-        store.insert_ledger_entry({
-            "bill_id": bill_id,
-            "entry_date": fields["invoice_date"],
-            "party_name": extraction.supplier_name,
-            "party_gstin": fields["supplier_gstin"],
-            "invoice_number": extraction.invoice_number,
-            "taxable_value": fields["taxable_value"],
-            "cgst": fields["cgst"] or "0.00", "sgst": fields["sgst"] or "0.00",
-            "igst": fields["igst"] or "0.00", "cess": fields["cess"] or "0.00",
-            "total_amount": fields["total_amount"],
-            "itc_eligible": True,
-        })
+        store.insert_ledger_entry(ledger_row(bill_id, fields, itc_eligible=True))
         store.audit("posted", bill_id, {"dedupe_key": key})
         result = ProcessResult(bill_id, "posted", extraction, [])
 

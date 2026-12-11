@@ -9,7 +9,7 @@ posts it to the ledger or sends it to the accountant for review, and replies on 
 ## Status
 - [x] Flow 1: WhatsApp image → Gemini extraction → validators → ledger row or review queue → reply
 - [x] Flow 3: ITC at risk vs GSTR-2B (SIMULATED 2B), supplier-wise, with drafted supplier nudges
-- [ ] Accountant dashboard (Streamlit)
+- [x] Accountant dashboard (Streamlit): review queue with bill image, ledger, ITC at risk, audit log
 - [ ] GSTR-3B totals and late-fee calculator
 - [ ] Voice reply (Sarvam Bulbul)
 
@@ -39,6 +39,15 @@ On WhatsApp, send **ITC** for the summary and **NUDGE** for one ready-to-forward
 `GET /api/reconcile` returns the same as JSON.
 
 Demo data (`fixtures/`) is SIMULATED and hand-checkable: ₹4,320 at risk = 2,160 + 1,440 + 720.
+
+## Accountant dashboard
+`streamlit run dashboard/app.py` (with the API running). It reads `MUNSHI_API_URL` and `API_TOKEN`.
+- **Review queue:** bill photo next to the extracted fields; low-confidence fields marked. Corrections are
+  re-validated by the same code as WhatsApp bills. Approve with override is allowed and logged; posting a
+  duplicate is never allowed. The owner gets a WhatsApp message when the accountant approves or rejects.
+- **ITC at risk:** headline figures, supplier-wise table, every invoice, and the supplier messages.
+- **Ledger:** by month, with totals and CSV download.
+- **Audit log:** who did what, agent or accountant.
 
 ## Run locally
 

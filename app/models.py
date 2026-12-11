@@ -25,6 +25,24 @@ def money(value) -> Optional[Decimal]:
     return Decimal(str(value)).quantize(PAISE, rounding=ROUND_HALF_UP)
 
 
+def inr(amount: Optional[Decimal]) -> str:
+    """Rs 1,23,456.00 (Indian digit grouping)."""
+    if amount is None:
+        return "?"
+    sign = "-" if amount < 0 else ""
+    whole, frac = f"{abs(amount):.2f}".split(".")
+    if len(whole) > 3:
+        head, tail = whole[:-3], whole[-3:]
+        groups = []
+        while len(head) > 2:
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        whole = ",".join(groups + [tail])
+    return f"{sign}₹{whole}.{frac}"
+
+
 class TaxLine(BaseModel):
     rate_percent: Optional[float] = Field(None, description="GST rate for this line, e.g. 5 or 18 (total rate, not the CGST half).")
     taxable_value: Optional[float] = Field(None, description="Taxable value of this line in rupees, before tax.")

@@ -24,6 +24,8 @@ create table if not exists bills (
   issues           jsonb not null default '[]',
   dedupe_key       text,                  -- supplier GSTIN | invoice no | total
   duplicate_of     uuid references bills(id),
+  reviewed_by      text,
+  reviewed_at      timestamptz,
   status           text not null default 'processing'
                    check (status in ('processing','posted','review','duplicate','rejected'))
 );

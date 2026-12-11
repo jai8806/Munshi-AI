@@ -29,6 +29,12 @@ class Store(Protocol):
     def ledger_entries(self) -> list[dict]: ...
     def add_to_review(self, bill_id: str, reasons: list[dict]) -> str: ...
     def audit(self, action: str, bill_id: Optional[str], detail: dict, actor: str = "agent") -> None: ...
+    def list_bills(self, status: Optional[str] = None) -> list[dict]: ...
+    def bills_with_key(self, key: str) -> list[str]: ...
+    def open_review_items(self) -> list[dict]: ...
+    def resolve_review(self, bill_id: str, by: str, resolution: dict) -> None: ...
+    def audit_entries(self, limit: int = 100) -> list[dict]: ...
+    def get_image(self, path: str) -> bytes: ...
 
 
 # Bills in these states count for duplicate detection. Rejected/duplicate bills do not.
@@ -90,6 +96,27 @@ class MemoryStore:
     def audit(self, action: str, bill_id: Optional[str], detail: dict, actor: str = "agent") -> None:
         self.audit_log.append({"at": _now(), "actor": actor, "action": action, "bill_id": bill_id, "detail": detail})
 
+    def list_bills(self, status: Optional[str] = None) -> list[dict]:
+        rows = [b for b in self.bills.values() if status is None or b.get("status") == status]
+        return sorted(rows, key=lambda b: b["created_at"], reverse=True)
+
+    def bills_with_key(self, key: str) -> list[str]:
+        return [b["id"] for b in self._active() if b.get("dedupe_key") == key]
+
+    def open_review_items(self) -> list[dict]:
+        return [r for r in self.review if not r["resolved"]]
+
+    def resolve_review(self, bill_id: str, by: str, resolution: dict) -> None:
+        for r in self.review:
+            if r["bill_id"] == bill_id and not r["resolved"]:
+                r.update(resolved=True, resolved_by=by, resolved_at=_now(), resolution=resolution)
+
+    def audit_entries(self, limit: int = 100) -> list[dict]:
+        return list(reversed(self.audit_log))[:limit]
+
+    def get_image(self, path: str) -> bytes:
+        return self.images[path]
+
 
 class SupabaseStore:
     def __init__(self, url: str, key: str, bucket: str) -> None:
@@ -146,6 +173,33 @@ class SupabaseStore:
     def audit(self, action: str, bill_id: Optional[str], detail: dict, actor: str = "agent") -> None:
         self.client.table("audit_log").insert(
             {"actor": actor, "action": action, "bill_id": bill_id, "detail": detail}).execute()
+
+    def list_bills(self, status: Optional[str] = None) -> list[dict]:
+        q = self.client.table("bills").select("*").order("created_at", desc=True)
+        if status:
+            q = q.eq("status", status)
+        return q.execute().data
+
+    def bills_with_key(self, key: str) -> list[str]:
+        res = (self.client.table("bills").select("id").eq("dedupe_key", key)
+               .in_("status", list(ACTIVE_STATUSES)).execute())
+        return [r["id"] for r in res.data]
+
+    def open_review_items(self) -> list[dict]:
+        return (self.client.table("review_queue").select("*").eq("resolved", False)
+                .order("created_at").execute().data)
+
+    def resolve_review(self, bill_id: str, by: str, resolution: dict) -> None:
+        (self.client.table("review_queue")
+         .update({"resolved": True, "resolved_by": by, "resolved_at": _now(), "resolution": resolution})
+         .eq("bill_id", bill_id).eq("resolved", False).execute())
+
+    def audit_entries(self, limit: int = 100) -> list[dict]:
+        return (self.client.table("audit_log").select("*").order("at", desc=True)
+                .limit(limit).execute().data)
+
+    def get_image(self, path: str) -> bytes:
+        return self.client.storage.from_(self.bucket).download(path)
 
 
 _store: Optional[Any] = None

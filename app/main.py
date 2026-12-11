@@ -12,6 +12,7 @@ from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
 from app import whatsapp
+from app.api import router as api_router
 from app.config import get_settings
 from app.db import get_store
 from app.demo import run_reconciliation, seed_demo_ledger
@@ -33,6 +34,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Munshi AI", lifespan=lifespan)
+app.include_router(api_router)
 
 HELP_TEXT = ("🙏 Namaste! I'm Munshi, your bill clerk.\n"
              "📸 Send a photo of any purchase bill: I read it, check the GST and post it to your ledger.\n"
@@ -51,17 +53,6 @@ _seen: set[str] = set()  # webhook retry guard; the DB unique index on wa_messag
 @app.get("/health")
 def health():
     return {"ok": True}
-
-
-@app.get("/api/reconcile")
-def api_reconcile():
-    """ITC at risk, supplier-wise. Used by the dashboard and as a Lyzr agent tool."""
-    s = get_settings()
-    r = run_reconciliation(get_store())
-    return {**r.to_dict(), "owner_summary": owner_summary(r),
-            "nudges": [{"supplier_gstin": sr.supplier_gstin, "supplier_name": sr.supplier_name,
-                        "at_risk": str(sr.at_risk), "message": text}
-                       for sr, text in all_nudges(r, s.business_name, s.business_gstin)]}
 
 
 def handle_text(sender: str, body: str) -> None:

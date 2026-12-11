@@ -7,7 +7,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Iterable, Optional
 
 from app import rules
-from app.models import PAISE, BillExtraction, Issue, money
+from app.models import PAISE, BillExtraction, Issue, inr, money
 
 GSTIN_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 # 2-digit state code, 10-char PAN, entity number, 'Z' (default), checksum.
@@ -107,7 +107,7 @@ def check_tax_math(bill: BillExtraction, buyer_gstin: Optional[str]) -> list[Iss
         if inter_state:
             if not _close(igst, tax, tol) or cgst or sgst:
                 issues.append(Issue("tax_mismatch",
-                                    f"line {i}: inter-state, expected IGST Rs {tax} on Rs {taxable} at {rate}%, bill shows IGST {igst}, CGST {cgst}, SGST {sgst}",
+                                    f"line {i}: inter-state, expected IGST {inr(tax)} on {inr(taxable)} at {rate}%, bill shows IGST {inr(igst)}, CGST {inr(cgst)}, SGST {inr(sgst)}",
                                     "tax_lines"))
         else:
             half = (tax / 2).quantize(PAISE, rounding=ROUND_HALF_UP)
@@ -117,13 +117,13 @@ def check_tax_math(bill: BillExtraction, buyer_gstin: Optional[str]) -> list[Iss
                                     "tax_lines"))
             elif not (_close(cgst, half, tol) and _close(sgst, half, tol)):
                 issues.append(Issue("tax_mismatch",
-                                    f"line {i}: expected CGST + SGST Rs {half} + {half} on Rs {taxable} at {rate}%, bill shows {cgst} + {sgst}",
+                                    f"line {i}: expected CGST + SGST {inr(half)} each on {inr(taxable)} at {rate}%, bill shows {inr(cgst)} + {inr(sgst)}",
                                     "tax_lines"))
 
     taxable_total = money(bill.taxable_value)
     if bill.tax_lines and taxable_total is not None and not _close(sum_taxable, taxable_total, tol):
         issues.append(Issue("taxable_sum_mismatch",
-                            f"lines add up to Rs {sum_taxable}, bill says taxable Rs {taxable_total}",
+                            f"lines add up to {inr(sum_taxable)}, bill says taxable {inr(taxable_total)}",
                             "taxable_value"))
 
     total = money(bill.total_amount)
@@ -132,7 +132,7 @@ def check_tax_math(bill: BillExtraction, buyer_gstin: Optional[str]) -> list[Iss
         # Bills often round the grand total to the rupee without printing a round-off line.
         if not _close(computed, total, tol):
             issues.append(Issue("total_mismatch",
-                                f"taxable + tax = Rs {computed}, bill total is Rs {total}",
+                                f"taxable + tax = {inr(computed)}, bill total is {inr(total)}",
                                 "total_amount"))
     elif total is None:
         issues.append(Issue("total_missing", "grand total unreadable", "total_amount"))

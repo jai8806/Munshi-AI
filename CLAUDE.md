@@ -31,6 +31,7 @@ app/main.py (webhook) | app/whatsapp.py | app/extract.py | app/pipeline.py
 app/validators.py (GSTIN mod-36, tax math, dedupe on GSTIN+invoice no+amount,
 imagehash secondary) | app/rules.json | app/db.py | app/reconcile.py (ITC at risk)
 app/demo.py (seed fixture ledger, run_reconciliation) | fixtures/ledger_demo.json
+app/api.py (/api/*, X-API-Key = API_TOKEN) | app/review.py (accountant approve/reject; re-validates, never posts duplicates)
 app/agent_client.py (Lyzr wrapper + fallback) | app/voice.py
 fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 2 missing suppliers, 1 value mismatch) | dashboard/app.py | supabase/schema.sql | tests/
@@ -40,7 +41,7 @@ fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 2. [x] Gemini extraction -> validators -> ledger row
 3. [~] Dedupe + wrong-GSTIN flagged, low confidence -> review queue (logic done; needs real-bill testing)
 4. [x] Reconcile vs mock 2B -> "Rs X ITC at risk" + supplier nudge draft
-5. [ ] Streamlit: review queue, ledger, ITC table
+5. [x] Streamlit: review queue, ledger, ITC table, audit log
 6. [ ] Lyzr Reconciliation agent wrapping step 4 tools (fallback: direct Gemini)
 7. [ ] GSTR-3B totals + JSON export, late-fee calculator
 8. [ ] Bulbul voice reply in Flow 1 (ffmpeg to OGG/Opus)
@@ -56,6 +57,7 @@ rules.json against the notification text before demo.
 - `python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt`
 - `pytest -q`
 - `uvicorn app.main:app --reload --port 8000`
+- `streamlit run dashboard/app.py` (reads MUNSHI_API_URL, API_TOKEN; only talks to /api)
 - `python scripts/check_gemini.py` lists Flash models your key can use.
 
 ## Demo fixture (Flow 3), hand-checked
