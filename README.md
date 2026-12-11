@@ -10,7 +10,7 @@ posts it to the ledger or sends it to the accountant for review, and replies on 
 - [x] Flow 1: WhatsApp image → Gemini extraction → validators → ledger row or review queue → reply
 - [x] Flow 3: ITC at risk vs GSTR-2B (SIMULATED 2B), supplier-wise, with drafted supplier nudges
 - [x] Accountant dashboard (Streamlit): review queue with bill image, ledger, ITC at risk, audit log
-- [ ] GSTR-3B totals and late-fee calculator
+- [x] GSTR-3B draft (set-off per Rule 88A, JSON for CA review), late fee and interest calculator
 - [ ] Voice reply (Sarvam Bulbul)
 
 ## How a bill is checked
@@ -48,6 +48,14 @@ Demo data (`fixtures/`) is SIMULATED and hand-checkable: ₹4,320 at risk = 2,16
 - **ITC at risk:** headline figures, supplier-wise table, every invoice, and the supplier messages.
 - **Ledger:** by month, with totals and CSV download.
 - **Audit log:** who did what, agent or accountant.
+
+## GSTR-3B draft and late fee
+- Output tax (sales summary) minus ITC claimable as per GSTR-2B, set off per Rule 88A, gives the cash to pay.
+  It also shows how much less the owner pays if suppliers upload the missing bills first.
+- Late fee and interest are separate: ₹25/day per Act (CGST + SGST = ₹50/day), capped by last year's turnover
+  (Notification 19/2021-CT); interest 18% p.a. on the cash tax for each day late.
+- WhatsApp **3B**: due date, cash to pay, cost of each late day. Dashboard: pick a filing date to see the
+  cost, plus a stand-alone calculator. JSON draft in the GSTR-3B table layout, for the CA to check.
 
 ## Run locally
 

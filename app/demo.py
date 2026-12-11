@@ -9,6 +9,7 @@ from typing import Optional
 from app.config import get_settings
 from app.db import Store
 from app.reconcile import ReconResult, books_from_ledger, load_gstr2b, reconcile
+from app.returns import DEMO_SALES, Gstr3bDraft, build_gstr3b, load_sales
 from app.validators import dedupe_key
 
 DEMO_LEDGER = Path(__file__).resolve().parents[1] / "fixtures" / "ledger_demo.json"
@@ -58,3 +59,10 @@ def run_reconciliation(store: Store, gstr2b_source: Optional[str] = None) -> Rec
     # Only a real 2B downloaded from the portal is not simulated.
     result.simulated = not (source and "mock" not in str(source))
     return result
+
+
+def build_draft(store: Store) -> Gstr3bDraft:
+    s = get_settings()
+    sales = load_sales(Path(s.sales_path) if s.sales_path else DEMO_SALES)
+    gstin = s.business_gstin or sales["business"]["gstin"]
+    return build_gstr3b(run_reconciliation(store), sales, gstin)

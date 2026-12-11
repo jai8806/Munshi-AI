@@ -7,7 +7,9 @@ server, computed in code; this file only displays and sends accountant actions.
 """
 from __future__ import annotations
 
+import json
 import os
+from datetime import date
 from decimal import Decimal
 
 import httpx
@@ -87,8 +89,8 @@ c3.metric("Duplicates blocked", bills.get("duplicate", 0))
 c4.metric("ITC in books", inr(summary["book_itc"]))
 c5.metric(f"ITC at risk · {period_label(summary['period'])}", inr(summary["itc_at_risk"]))
 
-tab_review, tab_itc, tab_ledger, tab_audit = st.tabs(
-    [f"Review queue ({summary['open_reviews']})", "ITC at risk", "Ledger", "Audit log"])
+tab_review, tab_itc, tab_3b, tab_ledger, tab_audit = st.tabs(
+    [f"Review queue ({summary['open_reviews']})", "ITC at risk", "GSTR-3B & late fee", "Ledger", "Audit log"])
 
 # ---------------------------------------------------------------- review queue
 
@@ -211,6 +213,72 @@ with tab_itc:
         for n in rec["nudges"]:
             with st.expander(f"{n['supplier_name']} · {inr(n['at_risk'])}"):
                 st.code(n["message"], language=None)
+
+# ---------------------------------------------------------------- GSTR-3B & late fee
+
+with tab_3b:
+    g0 = get("/api/gstr3b").json()
+    due = date.fromisoformat(g0["due"])
+    st.subheader(f"GSTR-3B draft · {g0['period_label']} · due {due:%d %b %Y}"
+                 + (" · SIMULATED" if g0["simulated"] else ""))
+    st.caption("Prepared for the owner or their CA to check and file. Munshi does not file.")
+
+    heads = [("igst", "IGST"), ("cgst", "CGST"), ("sgst", "SGST"), ("cess", "Cess")]
+    rows = []
+    for h, label in heads:
+        out_t, itc_t, cash_t = (Decimal(g0["outward_tax"][h]), Decimal(g0["itc_claimable"][h]),
+                                Decimal(g0["setoff"]["cash"][h]))
+        rows.append({"Tax": label, "Output tax (3.1)": inr(out_t), "ITC claimable (4A)": inr(itc_t),
+                     "Paid by ITC": inr(out_t - cash_t), "Pay in cash": inr(cash_t),
+                     "ITC carried forward": inr(g0["setoff"]["carry_forward"][h])})
+    st.dataframe(pd.DataFrame(rows), hide_index=True, use_container_width=True)
+    st.caption("Set-off order per Rule 88A: IGST credit first (IGST → CGST → SGST); "
+               "CGST credit never pays SGST and vice versa.")
+
+    cash_now = Decimal(g0["setoff"]["cash_total"])
+    cash_rec = Decimal(g0["cash_total_if_recovered"])
+    k1, k2, k3 = st.columns(3)
+    k1.metric("Cash to pay now", inr(cash_now))
+    k2.metric("If suppliers upload missing bills", inr(cash_rec),
+              delta=f"-{inr(cash_now - cash_rec)}" if cash_now > cash_rec else None, delta_color="inverse")
+    k3.metric("Outward taxable value", inr(g0["outward_taxable"]))
+    for n in g0["notes"]:
+        st.caption("• " + n)
+
+    st.markdown("#### What filing on a given day costs")
+    filed_on = st.date_input("File and pay on", value=max(date.today(), due),
+                             format="DD/MM/YYYY")
+    g = get("/api/gstr3b", filed_on=filed_on.isoformat()).json()
+    e = g["estimate"]
+    fee = e["late_fee"]
+    f1, f2, f3, f4 = st.columns(4)
+    f1.metric("Days late", e["days_late"])
+    f2.metric("Late fee", inr(fee["total"]),
+              help=f"{inr(fee['per_day_per_act'])}/day × {fee['days']} days per Act "
+                   f"({', '.join(fee['acts'])}), capped at {inr(fee['cap_per_act'])} per Act ({fee['cap_label']}).")
+    f3.metric("Interest @18% p.a.", inr(e["interest"]), help="On the cash tax, from the day after the due date.")
+    f4.metric("Total to pay", inr(e["total_payable"]))
+    if e["days_late"] == 0:
+        st.success(f"On time. Each day after {due:%d %b} adds {inr(g['per_day']['late_fee'])} late fee "
+                   f"(max {inr(g['per_day']['late_fee_cap'])}) + {inr(g['per_day']['interest'])} interest.")
+
+    st.download_button("Download GSTR-3B draft (JSON, for CA review)",
+                       json.dumps(get("/api/gstr3b/json").json(), indent=2).encode(),
+                       file_name=f"gstr3b-draft-{g0['period']}.json")
+
+    with st.expander("Late-fee calculator for any return"):
+        c1, c2 = st.columns(2)
+        days_in = c1.number_input("Days late", min_value=0, value=10, step=1)
+        turnover_in = c2.number_input("Last year's aggregate turnover (₹)", min_value=0,
+                                      value=int(Decimal(g0["prev_fy_turnover"])), step=100000)
+        cash_in = c1.number_input("Tax paid in cash (₹)", min_value=0.0, value=float(cash_now), step=100.0)
+        nil_in = c2.checkbox("Nil return (no tax payable)")
+        calc = get("/api/late-fee", days_late=days_in, prev_fy_turnover=turnover_in,
+                   nil_return=str(nil_in).lower(), cash_tax=f"{cash_in:.2f}").json()
+        st.write(f"Late fee **{inr(calc['late_fee']['total'])}** "
+                 f"({inr(calc['late_fee']['per_act'])} each under {' and '.join(calc['late_fee']['acts'])}, "
+                 f"cap {inr(calc['late_fee']['cap_per_act'])} per Act: {calc['late_fee']['cap_label']}) "
+                 f"+ interest **{inr(calc['interest'])}** = **{inr(calc['total'])}**")
 
 # ---------------------------------------------------------------- ledger
 

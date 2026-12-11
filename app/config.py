@@ -25,6 +25,7 @@ class Settings:
     business_gstin: str = os.getenv("BUSINESS_GSTIN", "")
     business_name: str = os.getenv("BUSINESS_NAME", "")
     gstr2b_path: str = os.getenv("GSTR2B_PATH", "")
+    sales_path: str = os.getenv("SALES_PATH", "")
     api_token: str = os.getenv("API_TOKEN", "")
     demo_seed: bool = os.getenv("DEMO_SEED", "") == "1"
 

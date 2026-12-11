@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import mimetypes
 from collections import Counter
+from datetime import date
 from decimal import Decimal
 from typing import Optional
 
@@ -17,9 +18,10 @@ from pydantic import BaseModel
 from app import review, whatsapp
 from app.config import get_settings
 from app.db import get_store
-from app.demo import run_reconciliation
+from app.demo import build_draft, run_reconciliation
 from app.pipeline import inr
 from app.reconcile import all_nudges, owner_summary
+from app.returns import gstr3b_json, late_fee
 
 log = logging.getLogger(__name__)
 
@@ -147,3 +149,26 @@ def reconcile_api():
             "nudges": [{"supplier_gstin": sr.supplier_gstin, "supplier_name": sr.supplier_name,
                         "at_risk": str(sr.at_risk), "message": text}
                        for sr, text in all_nudges(r, s.business_name, s.business_gstin)]}
+
+
+@router.get("/gstr3b")
+def gstr3b(filed_on: Optional[date] = None):
+    """Draft GSTR-3B for the reconciled period, plus cost of filing on `filed_on` (default: due date)."""
+    d = build_draft(get_store())
+    return {**d.to_dict(), "estimate": d.estimate(filed_on or d.due),
+            "per_day": {k: str(v) for k, v in d.per_day_cost().items()}}
+
+
+@router.get("/gstr3b/json")
+def gstr3b_export():
+    return gstr3b_json(build_draft(get_store()))
+
+
+@router.get("/late-fee")
+def late_fee_calc(days_late: int, prev_fy_turnover: Decimal, nil_return: bool = False,
+                  cash_tax: Decimal = Decimal("0")):
+    """Stand-alone calculator: late fee and interest for any return."""
+    from app.returns import interest
+    fee = late_fee(days_late, nil_return=nil_return, prev_fy_turnover=prev_fy_turnover)
+    intr = interest(cash_tax, days_late)
+    return {"late_fee": fee.to_dict(), "interest": str(intr), "total": str(fee.total + intr)}

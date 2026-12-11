@@ -51,6 +51,10 @@ class Invoice:
         return self.cgst + self.sgst + self.igst + self.cess
 
     @property
+    def heads(self) -> dict:
+        return {"igst": self.igst, "cgst": self.cgst, "sgst": self.sgst, "cess": self.cess}
+
+    @property
     def inv_key(self) -> str:
         return normalize_invoice_number(self.invoice_number)
 
@@ -68,6 +72,9 @@ class ReconLine:
     twob_itc: Decimal
     at_risk: Decimal
     note: str = ""
+    # Per tax head (igst/cgst/sgst/cess): what the bill shows, and what can be claimed now.
+    book_heads: dict = field(default_factory=dict)
+    claimable: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -204,7 +211,7 @@ def reconcile(books: list[Invoice], twob: list[Invoice], period: str) -> ReconRe
         base = dict(supplier_gstin=b.supplier_gstin, supplier_name=b.supplier_name,
                     invoice_number=b.invoice_number,
                     invoice_date=b.invoice_date.isoformat() if b.invoice_date else None,
-                    book_taxable=b.taxable_value, book_itc=b.itc)
+                    book_taxable=b.taxable_value, book_itc=b.itc, book_heads=b.heads)
 
         if m is None:
             if b.supplier_gstin in filed_gstins:
@@ -220,12 +227,12 @@ def reconcile(books: list[Invoice], twob: list[Invoice], period: str) -> ReconRe
                                    at_risk=b.itc, note=m.unavailable_reason or "2B marks ITC not available", **base))
         elif b.itc - m.itc > tol:
             lines.append(ReconLine("value_mismatch", twob_taxable=m.taxable_value, twob_itc=m.itc,
-                                   at_risk=b.itc - m.itc,
+                                   at_risk=b.itc - m.itc, claimable=m.heads,
                                    note=f"supplier uploaded taxable {m.taxable_value}, bill says {b.taxable_value}", **base))
         else:
             extra = "; 2B shows more tax than the bill: check the bill" if m.itc - b.itc > tol else ""
             lines.append(ReconLine("matched", twob_taxable=m.taxable_value, twob_itc=m.itc,
-                                   at_risk=ZERO, note=(note + extra).lstrip("; "), **base))
+                                   at_risk=ZERO, claimable=b.heads, note=(note + extra).lstrip("; "), **base))
 
     for t in remaining:
         lines.append(ReconLine("not_in_books", supplier_gstin=t.supplier_gstin, supplier_name=t.supplier_name,

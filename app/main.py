@@ -6,6 +6,7 @@ message IDs we've already seen.
 from __future__ import annotations
 
 import logging
+from datetime import date
 from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
@@ -15,10 +16,11 @@ from app import whatsapp
 from app.api import router as api_router
 from app.config import get_settings
 from app.db import get_store
-from app.demo import run_reconciliation, seed_demo_ledger
+from app.demo import build_draft, run_reconciliation, seed_demo_ledger
 from app.extract import get_extractor
 from app.pipeline import process_bill
 from app.reconcile import all_nudges, owner_summary
+from app.returns import owner_due_message
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("munshi")
@@ -40,10 +42,12 @@ HELP_TEXT = ("🙏 Namaste! I'm Munshi, your bill clerk.\n"
              "📸 Send a photo of any purchase bill: I read it, check the GST and post it to your ledger.\n"
              "💰 Send ITC: I check your GST credit against GSTR-2B.\n"
              "✉️ Send NUDGE: ready-to-forward messages for suppliers who haven't uploaded your bills.\n"
+             "📅 Send 3B: what your GSTR-3B will cost, when it's due, and what a late day costs.\n"
              "We prepare your books; you or your CA file the returns.")
 
 ITC_WORDS = {"itc", "2b", "gstr2b", "gstr-2b", "credit", "gst credit"}
 NUDGE_WORDS = {"nudge", "nudges", "remind", "reminder"}
+DUE_WORDS = {"3b", "gstr3b", "gstr-3b", "due", "return", "late fee"}
 
 
 
@@ -61,6 +65,8 @@ def handle_text(sender: str, body: str) -> None:
     try:
         if word in ITC_WORDS:
             whatsapp.send_text(sender, owner_summary(run_reconciliation(get_store())))
+        elif word in DUE_WORDS:
+            whatsapp.send_text(sender, owner_due_message(build_draft(get_store()), date.today()))
         elif word in NUDGE_WORDS:
             r = run_reconciliation(get_store())
             nudges = all_nudges(r, s.business_name, s.business_gstin)

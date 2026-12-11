@@ -43,15 +43,16 @@ fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 4. [x] Reconcile vs mock 2B -> "Rs X ITC at risk" + supplier nudge draft
 5. [x] Streamlit: review queue, ledger, ITC table, audit log
 6. [ ] Lyzr Reconciliation agent wrapping step 4 tools (fallback: direct Gemini)
-7. [ ] GSTR-3B totals + JSON export, late-fee calculator
+7. [x] GSTR-3B totals + JSON export, late-fee calculator (app/returns.py)
 8. [ ] Bulbul voice reply in Flow 1 (ffmpeg to OGG/Opus)
 9. [ ] Deploy, rehearse on deployed URL, record video
 
-## Late fee (step 7): get this right
-Late fee and interest are two different charges. Late fee: Rs 50/day (25 CGST + 25 SGST),
-Rs 20/day for nil returns, capped by turnover slab (Notification 19/2021-CT).
-Interest: 18% p.a. on tax paid late in cash (Section 50). Verify the cap slabs in
-rules.json against the notification text before demo.
+## Late fee and interest (app/returns.py, rules.json)
+Two separate charges. Late fee: Rs 25/day per Act (CGST, SGST), Rs 10/day per Act for nil returns,
+capped per Act at 250 (nil) / 1,000 (turnover <= 1.5 Cr) / 2,500 (<= 5 Cr) / 5,000 (Notification 19/2021-CT;
+from secondary sources, check gazette before quoting). Interest: 18% p.a. simple on cash tax from the day after
+the due date. Set-off follows Rule 88A (IGST credit first). Demo: cash 6,920; filed 30 Dec -> fee 500 +
+interest 34.13. Sales come from fixtures/sales_demo.json (SIMULATED). WhatsApp command: 3B.
 
 ## Commands
 - `python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt`
