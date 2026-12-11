@@ -151,6 +151,7 @@ def process_bill(image: bytes, mime_type: str, *, store: Store, extractor: Extra
             "entry_date": fields["invoice_date"],
             "party_name": extraction.supplier_name,
             "party_gstin": fields["supplier_gstin"],
+            "invoice_number": extraction.invoice_number,
             "taxable_value": fields["taxable_value"],
             "cgst": fields["cgst"] or "0.00", "sgst": fields["sgst"] or "0.00",
             "igst": fields["igst"] or "0.00", "cess": fields["cess"] or "0.00",

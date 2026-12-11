@@ -39,6 +39,7 @@ create table if not exists ledger_entries (
   entry_date       date not null,
   party_name       text,
   party_gstin      text,
+  invoice_number   text,
   voucher_type     text not null default 'purchase',
   taxable_value    numeric(14,2) not null,
   cgst             numeric(14,2) not null default 0,

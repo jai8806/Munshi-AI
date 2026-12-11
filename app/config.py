@@ -23,6 +23,9 @@ class Settings:
     supabase_bucket: str = os.getenv("SUPABASE_BUCKET", "bills")
 
     business_gstin: str = os.getenv("BUSINESS_GSTIN", "")
+    business_name: str = os.getenv("BUSINESS_NAME", "")
+    gstr2b_path: str = os.getenv("GSTR2B_PATH", "")
+    demo_seed: bool = os.getenv("DEMO_SEED", "") == "1"
 
 
 @lru_cache(maxsize=1)

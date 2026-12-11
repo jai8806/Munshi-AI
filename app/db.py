@@ -26,6 +26,7 @@ class Store(Protocol):
     def image_hashes(self) -> list[tuple[str, str]]: ...
     def bill_id_for_key(self, key: str) -> Optional[str]: ...
     def insert_ledger_entry(self, row: dict) -> str: ...
+    def ledger_entries(self) -> list[dict]: ...
     def add_to_review(self, bill_id: str, reasons: list[dict]) -> str: ...
     def audit(self, action: str, bill_id: Optional[str], detail: dict, actor: str = "agent") -> None: ...
 
@@ -77,6 +78,9 @@ class MemoryStore:
         entry = {**row, "id": str(uuid.uuid4()), "created_at": _now()}
         self.ledger.append(entry)
         return entry["id"]
+
+    def ledger_entries(self) -> list[dict]:
+        return list(self.ledger)
 
     def add_to_review(self, bill_id: str, reasons: list[dict]) -> str:
         item = {"id": str(uuid.uuid4()), "bill_id": bill_id, "reasons": reasons, "resolved": False, "created_at": _now()}
@@ -131,6 +135,9 @@ class SupabaseStore:
 
     def insert_ledger_entry(self, row: dict) -> str:
         return self.client.table("ledger_entries").insert(row).execute().data[0]["id"]
+
+    def ledger_entries(self) -> list[dict]:
+        return self.client.table("ledger_entries").select("*").order("entry_date").execute().data
 
     def add_to_review(self, bill_id: str, reasons: list[dict]) -> str:
         res = self.client.table("review_queue").insert({"bill_id": bill_id, "reasons": reasons}).execute()

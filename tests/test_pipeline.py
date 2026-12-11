@@ -214,3 +214,30 @@ def test_signature_checked_when_secret_set(client, monkeypatch):
     sig = "sha256=" + hmac.new(b"shh", body, hashlib.sha256).hexdigest()
     ok = client.post("/webhook", content=body, headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig})
     assert ok.status_code == 200
+
+
+def text_payload(body, mid="wamid.txt"):
+    return {"entry": [{"changes": [{"value": {"messages": [
+        {"id": mid, "from": "919800000000", "type": "text", "text": {"body": body}}]}}]}]}
+
+
+def test_itc_command_replies_with_at_risk_figure(client):
+    from app.demo import seed_demo_ledger
+    seed_demo_ledger(client.store)
+    client.post("/webhook", json=text_payload("ITC"))
+    assert "₹4,320.00 GST credit at risk" in client.sent[-1][1]
+
+
+def test_nudge_command_sends_one_message_per_supplier(client):
+    from app.demo import seed_demo_ledger
+    seed_demo_ledger(client.store)
+    client.post("/webhook", json=text_payload("nudge"))
+    assert len(client.sent) == 4  # header + 3 suppliers
+    assert "Kaveri Biscuits Distributors" in client.sent[1][1]
+
+
+def test_reconcile_api(client):
+    from app.demo import seed_demo_ledger
+    seed_demo_ledger(client.store)
+    body = client.get("/api/reconcile").json()
+    assert body["itc_at_risk"] == "4320.00" and len(body["nudges"]) == 3 and body["simulated"] is True

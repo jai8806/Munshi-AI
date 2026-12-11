@@ -8,7 +8,7 @@ posts it to the ledger or sends it to the accountant for review, and replies on 
 
 ## Status
 - [x] Flow 1: WhatsApp image → Gemini extraction → validators → ledger row or review queue → reply
-- [ ] Flow 3: ITC at risk vs mock GSTR-2B
+- [x] Flow 3: ITC at risk vs GSTR-2B (SIMULATED 2B), supplier-wise, with drafted supplier nudges
 - [ ] Accountant dashboard (Streamlit)
 - [ ] GSTR-3B totals and late-fee calculator
 - [ ] Voice reply (Sarvam Bulbul)
@@ -25,6 +25,20 @@ All checks are plain Python with `Decimal`. The model only transcribes.
 | Supplier GSTIN + invoice no. + total | The same bill sent twice, even with different formatting |
 | Perceptual image hash | The same photo sent twice |
 | Per-field model confidence < 0.8 | Faded or handwritten fields: go to review, never posted silently |
+
+## Flow 3: ITC at risk
+GST credit can only be claimed for bills that appear in the buyer's GSTR-2B. Munshi matches the
+ledger against 2B (supplier GSTIN + invoice number, falling back to date + amount when the number was
+misread) and reports, in rupees:
+- suppliers who haven't uploaded at all, or left a bill out;
+- bills uploaded with a lower value;
+- bills marked ITC-not-available;
+- bills in 2B that are missing from the books (credit the owner hasn't claimed).
+
+On WhatsApp, send **ITC** for the summary and **NUDGE** for one ready-to-forward message per supplier.
+`GET /api/reconcile` returns the same as JSON.
+
+Demo data (`fixtures/`) is SIMULATED and hand-checkable: ₹4,320 at risk = 2,160 + 1,440 + 720.
 
 ## Run locally
 

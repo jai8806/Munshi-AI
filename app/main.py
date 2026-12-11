@@ -6,6 +6,7 @@ message IDs we've already seen.
 from __future__ import annotations
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
@@ -13,17 +14,36 @@ from fastapi.responses import PlainTextResponse
 from app import whatsapp
 from app.config import get_settings
 from app.db import get_store
+from app.demo import run_reconciliation, seed_demo_ledger
 from app.extract import get_extractor
 from app.pipeline import process_bill
+from app.reconcile import all_nudges, owner_summary
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("munshi")
 
-app = FastAPI(title="Munshi AI")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if get_settings().demo_seed:
+        n = seed_demo_ledger(get_store())
+        log.info("demo ledger seeded: %d entries added", n)
+    yield
+
+
+app = FastAPI(title="Munshi AI", lifespan=lifespan)
 
 HELP_TEXT = ("🙏 Namaste! I'm Munshi, your bill clerk.\n"
-             "Send me a photo of any purchase bill and I'll read it, check the GST and post it to your ledger.\n"
+             "📸 Send a photo of any purchase bill: I read it, check the GST and post it to your ledger.\n"
+             "💰 Send ITC: I check your GST credit against GSTR-2B.\n"
+             "✉️ Send NUDGE: ready-to-forward messages for suppliers who haven't uploaded your bills.\n"
              "We prepare your books; you or your CA file the returns.")
+
+ITC_WORDS = {"itc", "2b", "gstr2b", "gstr-2b", "credit", "gst credit"}
+NUDGE_WORDS = {"nudge", "nudges", "remind", "reminder"}
+
+
 
 _seen: set[str] = set()  # webhook retry guard; the DB unique index on wa_message_id backs it up
 
@@ -31,6 +51,39 @@ _seen: set[str] = set()  # webhook retry guard; the DB unique index on wa_messag
 @app.get("/health")
 def health():
     return {"ok": True}
+
+
+@app.get("/api/reconcile")
+def api_reconcile():
+    """ITC at risk, supplier-wise. Used by the dashboard and as a Lyzr agent tool."""
+    s = get_settings()
+    r = run_reconciliation(get_store())
+    return {**r.to_dict(), "owner_summary": owner_summary(r),
+            "nudges": [{"supplier_gstin": sr.supplier_gstin, "supplier_name": sr.supplier_name,
+                        "at_risk": str(sr.at_risk), "message": text}
+                       for sr, text in all_nudges(r, s.business_name, s.business_gstin)]}
+
+
+def handle_text(sender: str, body: str) -> None:
+    word = body.strip().lower().strip(".!?")
+    s = get_settings()
+    try:
+        if word in ITC_WORDS:
+            whatsapp.send_text(sender, owner_summary(run_reconciliation(get_store())))
+        elif word in NUDGE_WORDS:
+            r = run_reconciliation(get_store())
+            nudges = all_nudges(r, s.business_name, s.business_gstin)
+            if not nudges:
+                whatsapp.send_text(sender, "✅ No supplier needs a reminder right now.")
+                return
+            whatsapp.send_text(sender, f"✉️ {len(nudges)} message(s) to forward. Long-press → Forward to the supplier:")
+            for _, text in nudges:
+                whatsapp.send_text(sender, text)
+        else:
+            whatsapp.send_text(sender, HELP_TEXT)
+    except Exception:
+        log.exception("text command failed: %r", body)
+        whatsapp.send_text(sender, "❌ Something went wrong. Please try again.")
 
 
 @app.get("/webhook")
@@ -85,6 +138,8 @@ async def receive(request: Request, background: BackgroundTasks):
                 if media_id:
                     background.add_task(whatsapp.send_text, sender, "📥 Received. Reading your bill…")
                     background.add_task(handle_image, sender, mid, media_id)
+                elif mtype == "text":
+                    background.add_task(handle_text, sender, msg.get("text", {}).get("body", ""))
                 else:
                     background.add_task(whatsapp.send_text, sender, HELP_TEXT)
     # Always 200 for well-formed calls (status updates included), or Meta keeps retrying.

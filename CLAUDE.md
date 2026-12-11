@@ -30,6 +30,7 @@ Sarvam Bulbul TTS (+ffmpeg to OGG/Opus), Streamlit dashboard. Deploy with Docker
 app/main.py (webhook) | app/whatsapp.py | app/extract.py | app/pipeline.py
 app/validators.py (GSTIN mod-36, tax math, dedupe on GSTIN+invoice no+amount,
 imagehash secondary) | app/rules.json | app/db.py | app/reconcile.py (ITC at risk)
+app/demo.py (seed fixture ledger, run_reconciliation) | fixtures/ledger_demo.json
 app/agent_client.py (Lyzr wrapper + fallback) | app/voice.py
 fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 2 missing suppliers, 1 value mismatch) | dashboard/app.py | supabase/schema.sql | tests/
@@ -38,7 +39,7 @@ fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 1. [x] Webhook receives image, replies "received"
 2. [x] Gemini extraction -> validators -> ledger row
 3. [~] Dedupe + wrong-GSTIN flagged, low confidence -> review queue (logic done; needs real-bill testing)
-4. [ ] Reconcile vs mock 2B -> "Rs X ITC at risk" + supplier nudge draft
+4. [x] Reconcile vs mock 2B -> "Rs X ITC at risk" + supplier nudge draft
 5. [ ] Streamlit: review queue, ledger, ITC table
 6. [ ] Lyzr Reconciliation agent wrapping step 4 tools (fallback: direct Gemini)
 7. [ ] GSTR-3B totals + JSON export, late-fee calculator
@@ -56,6 +57,12 @@ rules.json against the notification text before demo.
 - `pytest -q`
 - `uvicorn app.main:app --reload --port 8000`
 - `python scripts/check_gemini.py` lists Flash models your key can use.
+
+## Demo fixture (Flow 3), hand-checked
+ITC at risk Rs 4,320 = Kaveri 2,160 (not filed) + Ganesh 1,440 (not filed, IGST) + Nandini 720
+(2B has 9,600 vs 24,000 at 5%). Book ITC 10,600, safe 6,280. Coastal Spices Rs 90 in 2B, not in books.
+Change fixtures only together with tests/test_reconcile.py.
+WhatsApp commands: ITC (summary), NUDGE (one forwardable message per supplier). API: GET /api/reconcile.
 
 ## Tests required
 GSTIN checksum, tax math, duplicate catch, ITC figure hand-checked to the rupee,
