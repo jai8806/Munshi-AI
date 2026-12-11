@@ -1,0 +1,44 @@
+{
+  "as_of": "2026-12-11",
+  "_note": "Single source of truth for rates, thresholds, due dates and late fees. Code reads this; the LLM never does arithmetic.",
+
+  "gst_rates": {
+    "_note": "Slabs after the GST rate rationalisation effective 22 Sep 2025. 12% and 28% were folded into 5%/18% for most goods; bills dated after legacy_until that use them go to review, not rejection.",
+    "valid": [0, 0.1, 0.25, 1.5, 3, 5, 18, 40],
+    "legacy": [12, 28],
+    "legacy_until": "2025-09-21"
+  },
+
+  "validation": {
+    "tax_tolerance_rupees": "1.00",
+    "confidence_threshold": 0.80,
+    "critical_fields": ["supplier_gstin", "invoice_number", "invoice_date", "taxable_value", "total_amount"],
+    "image_hash_max_distance": 6
+  },
+
+  "due_dates": {
+    "_note": "Day of the month following the tax period. QRMP filers: GSTR-3B on 22nd or 24th of the month after the quarter depending on state.",
+    "GSTR-1_monthly": 11,
+    "GSTR-3B_monthly": 20,
+    "GSTR-3B_qrmp_category_1": 22,
+    "GSTR-3B_qrmp_category_2": 24
+  },
+
+  "late_fee_gstr3b": {
+    "_note": "UNVERIFIED caps: check against Notification 19/2021-Central Tax before the demo. Amounts are CGST + SGST combined.",
+    "verified": false,
+    "per_day_with_liability": 50,
+    "per_day_nil_return": 20,
+    "caps": [
+      {"label": "nil return", "nil_return": true, "max": 500},
+      {"label": "turnover up to Rs 1.5 crore", "turnover_upto": 15000000, "max": 2000},
+      {"label": "turnover Rs 1.5 to 5 crore", "turnover_upto": 50000000, "max": 5000},
+      {"label": "turnover above Rs 5 crore", "turnover_upto": null, "max": 10000}
+    ]
+  },
+
+  "interest": {
+    "_note": "Section 50(1): on tax paid late, computed on the net cash liability, per day of delay.",
+    "rate_percent_per_annum": 18
+  }
+}

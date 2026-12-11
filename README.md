@@ -1,1 +1,54 @@
-# Munshi-AI
+# Munshi AI
+
+WhatsApp back office for micro enterprises (Tech4Bharat 2026, Theme 3, Problem 3.1).
+The shop owner sends a photo of a purchase bill. Munshi reads it, checks the GST in code,
+posts it to the ledger or sends it to the accountant for review, and replies on WhatsApp.
+
+**We prepare. The owner or their CA files.**
+
+## Status
+- [x] Flow 1: WhatsApp image → Gemini extraction → validators → ledger row or review queue → reply
+- [ ] Flow 3: ITC at risk vs mock GSTR-2B
+- [ ] Accountant dashboard (Streamlit)
+- [ ] GSTR-3B totals and late-fee calculator
+- [ ] Voice reply (Sarvam Bulbul)
+
+## How a bill is checked
+All checks are plain Python with `Decimal`. The model only transcribes.
+
+| Check | What it catches |
+|---|---|
+| GSTIN format + mod-36 checksum | OCR slips and fake/typo GSTINs |
+| Taxable × rate = tax, per rate line | Wrong tax, CGST/SGST vs IGST charged wrongly for the state |
+| Lines sum to taxable; taxable + tax = total | Misread amounts |
+| Rate is a current GST slab (`rules.json`) | Non-existent rates, old 12%/28% slabs after Sep 2025 |
+| Supplier GSTIN + invoice no. + total | The same bill sent twice, even with different formatting |
+| Perceptual image hash | The same photo sent twice |
+| Per-field model confidence < 0.8 | Faded or handwritten fields: go to review, never posted silently |
+
+## Run locally
+
+```bash
+python -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # fill in keys
+pytest -q
+uvicorn app.main:app --reload --port 8000
+```
+
+Try extraction on photos without WhatsApp: `python scripts/try_bill.py path/to/bill.jpg`
+
+Without `SUPABASE_URL` the app uses an in-memory store. For Supabase, run `supabase/schema.sql`
+in the SQL editor and create a private storage bucket named `bills`.
+
+## WhatsApp setup
+1. Meta developer app → add WhatsApp → note the test number's Phone number ID.
+2. Add up to 5 recipient numbers (the test number can only message these).
+3. Create a System User token with `whatsapp_business_messaging` permission (the API Setup token expires in 24h).
+4. Expose the server (`ngrok http 8000` or the deployed URL), set the webhook to `https://…/webhook`
+   with your `WHATSAPP_VERIFY_TOKEN`, and subscribe to `messages`.
+5. Message the bot first before each demo: replies only work within 24h of your last message.
+
+## Deploy
+`Dockerfile` includes ffmpeg. Use a host plan that doesn't sleep when idle: a free instance that
+spins down makes the first demo message take 30–60 s.
