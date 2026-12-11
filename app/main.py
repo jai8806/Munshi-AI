@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
-from app import whatsapp
+from app import voice, whatsapp
 from app.api import router as api_router
 from app.config import get_settings
 from app.db import get_store
@@ -103,6 +103,8 @@ def handle_image(sender: str, message_id: str, media_id: str) -> None:
                               wa_from=sender, wa_message_id=message_id)
         log.info("bill %s -> %s", result.bill_id, result.status)
         whatsapp.send_text(sender, result.reply_text)
+        if get_settings().voice_replies:
+            voice.send_voice_reply(sender, result)
     except Exception:
         log.exception("processing failed for message %s", message_id)
         try:

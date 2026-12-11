@@ -27,6 +27,12 @@ class Settings:
     gstr2b_path: str = os.getenv("GSTR2B_PATH", "")
     sales_path: str = os.getenv("SALES_PATH", "")
     api_token: str = os.getenv("API_TOKEN", "")
+
+    sarvam_api_key: str = os.getenv("SARVAM_API_KEY", "")
+    sarvam_model: str = os.getenv("SARVAM_MODEL", "bulbul:v3")
+    sarvam_speaker: str = os.getenv("SARVAM_SPEAKER", "")
+    voice_language: str = os.getenv("VOICE_LANGUAGE", "hi-IN")
+    voice_replies: bool = os.getenv("VOICE_REPLIES", "") == "1"
     demo_seed: bool = os.getenv("DEMO_SEED", "") == "1"
 
 

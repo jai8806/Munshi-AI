@@ -38,6 +38,14 @@ services:
         value: 29ABRPS4821K1ZW
       - key: DEMO_SEED
         value: "1"
+      - key: VOICE_REPLIES
+        value: "1"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SARVAM_MODEL
+        value: bulbul:v3
+      - key: VOICE_LANGUAGE
+        value: hi-IN
 
   - type: web
     name: munshi-dashboard

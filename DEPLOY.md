@@ -21,6 +21,12 @@ Free projects pause after about a week without activity. The finale is 27 Dec: o
    non-preview Flash model for `GEMINI_MODEL`.
 3. Run `python scripts/try_bill.py some-bill.jpg` on 3–4 real bill photos before going further.
 
+## 2b. Sarvam voice (5 min)
+1. dashboard.sarvam.ai → API key.
+2. Locally: `SARVAM_API_KEY=... python scripts/try_voice.py` and listen to `munshi_voice.ogg`.
+   Try a few voices with `SARVAM_SPEAKER=priya` (or kavitha, shubh, ...). Keep the one you like.
+3. Voice is optional: without a key the bot just sends text.
+
 ## 3. WhatsApp Cloud API (20 min)
 1. developers.facebook.com → My Apps → Create app → type **Business** → add **WhatsApp**.
 2. WhatsApp → API Setup: note the **Phone number ID** of the test number. Under "To", add and verify
@@ -34,7 +40,7 @@ Free projects pause after about a week without activity. The finale is 27 Dec: o
 1. render.com → New → **Blueprint** → choose this repo. It reads `render.yaml` and creates
    `munshi-api` and `munshi-dashboard` in Singapore.
 2. Fill in the secrets it asks for: WhatsApp token, phone number ID, app secret, Gemini key and model,
-   Supabase URL and service key, and a dashboard password.
+   Supabase URL and service key, Sarvam key, and a dashboard password.
    `API_TOKEN` and `WHATSAPP_VERIFY_TOKEN` are generated for you.
 3. Both services use the paid **Starter** plan: a free instance sleeps after 15 minutes and the first
    WhatsApp reply then takes up to a minute. Check current prices on Render's pricing page. If money

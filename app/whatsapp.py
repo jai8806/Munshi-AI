@@ -50,6 +50,27 @@ def send_text(to: str, body: str) -> None:
     r.raise_for_status()
 
 
+def upload_media(data: bytes, mime_type: str, filename: str) -> str:
+    """Upload bytes to WhatsApp; returns the media ID to send."""
+    s = get_settings()
+    r = httpx.post(_graph(f"{s.whatsapp_phone_number_id}/media"), headers=_auth(),
+                   data={"messaging_product": "whatsapp", "type": mime_type},
+                   files={"file": (filename, data, mime_type)}, timeout=60)
+    if r.status_code >= 400:
+        log.error("WhatsApp media upload failed %s: %s", r.status_code, r.text)
+    r.raise_for_status()
+    return r.json()["id"]
+
+
+def send_audio(to: str, media_id: str) -> None:
+    s = get_settings()
+    payload = {"messaging_product": "whatsapp", "to": to, "type": "audio", "audio": {"id": media_id}}
+    r = httpx.post(_graph(f"{s.whatsapp_phone_number_id}/messages"), headers=_auth(), json=payload, timeout=20)
+    if r.status_code >= 400:
+        log.error("WhatsApp audio send failed %s: %s", r.status_code, r.text)
+    r.raise_for_status()
+
+
 def download_media(media_id: str) -> tuple[bytes, str]:
     """Media ID -> (bytes, mime type). The lookup URL is short-lived, so fetch it right away."""
     meta = httpx.get(_graph(media_id), headers=_auth(), timeout=20)

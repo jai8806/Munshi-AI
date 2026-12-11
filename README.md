@@ -11,7 +11,7 @@ posts it to the ledger or sends it to the accountant for review, and replies on 
 - [x] Flow 3: ITC at risk vs GSTR-2B (SIMULATED 2B), supplier-wise, with drafted supplier nudges
 - [x] Accountant dashboard (Streamlit): review queue with bill image, ledger, ITC at risk, audit log
 - [x] GSTR-3B draft (set-off per Rule 88A, JSON for CA review), late fee and interest calculator
-- [ ] Voice reply (Sarvam Bulbul)
+- [x] Voice reply after each bill (Sarvam Bulbul, Hindi or English), sent as a WhatsApp voice note
 
 ## How a bill is checked
 All checks are plain Python with `Decimal`. The model only transcribes.

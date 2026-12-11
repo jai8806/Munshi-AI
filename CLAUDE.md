@@ -44,7 +44,7 @@ fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 5. [x] Streamlit: review queue, ledger, ITC table, audit log
 6. [ ] Lyzr Reconciliation agent wrapping step 4 tools (fallback: direct Gemini)
 7. [x] GSTR-3B totals + JSON export, late-fee calculator (app/returns.py)
-8. [ ] Bulbul voice reply in Flow 1 (ffmpeg to OGG/Opus)
+8. [x] Bulbul voice reply in Flow 1 (app/voice.py: template text -> Sarvam WAV -> ffmpeg OGG/Opus -> WhatsApp audio; VOICE_REPLIES=1)
 9. [~] Deploy (render.yaml, Dockerfiles, DEPLOY.md, scripts/smoke_deployed.py ready; not yet deployed), rehearse, record video
 
 ## Late fee and interest (app/returns.py, rules.json)
@@ -62,6 +62,8 @@ interest 34.13. Sales come from fixtures/sales_demo.json (SIMULATED). WhatsApp c
 - `uvicorn app.main:app --reload --port 8000`
 - `streamlit run dashboard/app.py` (reads MUNSHI_API_URL, API_TOKEN; only talks to /api)
 - `python scripts/check_gemini.py` lists Flash models your key can use.
+- `python scripts/try_voice.py` writes the voice reply to munshi_voice.ogg (needs SARVAM_API_KEY).
+- Sarvam field names come from their SDK: `language_code` (not target_language_code).
 
 ## Demo fixture (Flow 3), hand-checked
 ITC at risk Rs 4,320 = Kaveri 2,160 (not filed) + Ganesh 1,440 (not filed, IGST) + Nandini 720
