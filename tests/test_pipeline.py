@@ -67,6 +67,18 @@ def test_clean_bill_posts_to_ledger():
     assert [a["action"] for a in store.audit_log] == ["posted"]
 
 
+def test_bill_level_tax_missing_posts_tax_from_lines():
+    lines = [TaxLine(rate_percent=5, taxable_value=8000, cgst=200, sgst=200),
+             TaxLine(rate_percent=18, taxable_value=4200, cgst=378, sgst=378)]
+    store = MemoryStore()
+    r = run(store, FakeExtractor(extraction(tax_lines=lines, taxable_value=12200, cgst=None, sgst=None,
+                                            total_amount=13356)), 1)
+    assert r.status == "posted" and r.issues == []
+    entry = store.ledger[0]
+    # ITC on the ledger comes from the lines, not zero.
+    assert (entry["cgst"], entry["sgst"]) == ("578.00", "578.00")
+
+
 def test_duplicate_never_posted_twice():
     store = MemoryStore()
     ext = FakeExtractor(extraction(), extraction(invoice_number="SLT 26-27 42"))

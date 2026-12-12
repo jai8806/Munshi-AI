@@ -44,9 +44,11 @@ Free projects pause after about a week without activity. The finale is 27 Dec: o
 2. Fill in the secrets it asks for: WhatsApp token, phone number ID, app secret, Gemini key and model,
    Supabase URL and service key, Sarvam key, and a dashboard password.
    `API_TOKEN` and `WHATSAPP_VERIFY_TOKEN` are generated for you.
-3. Both services use the paid **Starter** plan: a free instance sleeps after 15 minutes and the first
-   WhatsApp reply then takes up to a minute. Check current prices on Render's pricing page. If money
-   is tight, put only the dashboard on Free.
+3. Both services use Render's **Free** plan (no card needed). A free instance sleeps after about
+   15 minutes without traffic, and the first request after that waits for it to wake (up to a minute).
+   On wake the API restarts: with `DEMO_SEED=1` the demo ledger is seeded again, but without Supabase
+   any bills sent earlier are gone. Before going on stage, open `/health` and the dashboard, then run the
+   smoke test (step 6) so both are awake. For a real shop, switch `plan:` to `starter` in `render.yaml`.
 4. Wait for both deploys to go green. Note the API URL, e.g. `https://munshi-api-xxxx.onrender.com`.
 
 ## 5. Connect the webhook (5 min)
