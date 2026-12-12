@@ -7,7 +7,7 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     region: singapore
-    plan: starter          # paid plan: free instances sleep and the first WhatsApp reply takes 30-60 s
+    plan: free             # sleeps after ~15 min idle; wake it before the demo (see DEPLOY.md step 4). Paid: starter
     healthCheckPath: /health
     envVars:
       - key: API_TOKEN
@@ -57,7 +57,7 @@ services:
     dockerfilePath: ./dashboard/Dockerfile
     dockerContext: .
     region: singapore
-    plan: starter
+    plan: free
     envVars:
       - key: MUNSHI_API_URL          # private network address of the API
         fromService:
