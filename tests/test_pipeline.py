@@ -227,6 +227,14 @@ def test_signature_ignores_whitespace_around_secret(client, monkeypatch, caplog)
     assert "had spaces/newlines" in caplog.text and "shh" not in caplog.text
 
 
+def test_whatsapp_token_cleaned_of_paste_noise(monkeypatch):
+    from app import whatsapp
+    from app.config import Settings
+    for raw in ("EAAtoken", " EAAtoken\n", "Bearer EAAtoken", "Bearer EAAtoken \n"):
+        monkeypatch.setattr(whatsapp, "get_settings", lambda raw=raw: Settings(whatsapp_token=raw))
+        assert whatsapp._auth() == {"Authorization": "Bearer EAAtoken"}
+
+
 def text_payload(body, mid="wamid.txt"):
     return {"entry": [{"changes": [{"value": {"messages": [
         {"id": mid, "from": "919800000000", "type": "text", "text": {"body": body}}]}}]}]}

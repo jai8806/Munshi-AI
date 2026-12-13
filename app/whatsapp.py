@@ -22,7 +22,9 @@ def _graph(path: str) -> str:
 
 
 def _auth() -> dict:
-    return {"Authorization": f"Bearer {get_settings().whatsapp_token}"}
+    # Strip what a paste into the host's env editor tends to add: whitespace, or a "Bearer " prefix.
+    token = get_settings().whatsapp_token.strip().removeprefix("Bearer ").strip()
+    return {"Authorization": f"Bearer {token}"}
 
 
 def secret_fingerprint(secret: str) -> str:
