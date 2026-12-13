@@ -127,11 +127,14 @@ async def receive(request: Request, background: BackgroundTasks):
     if not whatsapp.verify_signature(raw, request.headers.get("X-Hub-Signature-256")):
         raise HTTPException(status_code=401, detail="bad signature")
     payload = await request.json()
+    whatsapp.note("webhook_ok", messages=sum(len(c.get("value", {}).get("messages", []))
+                                            for e in payload.get("entry", []) for c in e.get("changes", [])))
 
     for entry in payload.get("entry", []):
         for change in entry.get("changes", []):
             for msg in change.get("value", {}).get("messages", []):
                 mid, sender, mtype = msg.get("id"), msg.get("from"), msg.get("type")
+                whatsapp.note("message_received", type=mtype, sender=whatsapp.last4(sender))
                 if not mid or mid in _seen:
                     continue
                 _seen.add(mid)
