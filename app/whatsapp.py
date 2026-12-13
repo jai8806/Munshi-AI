@@ -25,15 +25,29 @@ def _auth() -> dict:
     return {"Authorization": f"Bearer {get_settings().whatsapp_token}"}
 
 
+def secret_fingerprint(secret: str) -> str:
+    """First 8 hex of SHA-256: lets you compare two secrets in a log without printing either."""
+    return hashlib.sha256(secret.encode()).hexdigest()[:8]
+
+
 def verify_signature(raw_body: bytes, header: str | None) -> bool:
     """Check X-Hub-Signature-256. If no app secret is configured (local dev), accept."""
-    secret = get_settings().whatsapp_app_secret
+    configured = get_settings().whatsapp_app_secret
+    secret = configured.strip()   # a space or newline pasted into the host's env editor breaks every check
     if not secret:
         return True
     if not header or not header.startswith("sha256="):
+        log.warning("webhook rejected: no X-Hub-Signature-256 header")
         return False
     expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, header.removeprefix("sha256="))
+    if hmac.compare_digest(expected, header.removeprefix("sha256=")):
+        return True
+    # Never log the secret. Length (an app secret is 32), a fingerprint and stray whitespace are enough
+    # to tell a wrong value from a mangled one.
+    log.warning("webhook rejected: signature mismatch. WHATSAPP_APP_SECRET has %d chars (Meta's are 32), "
+                "fingerprint %s%s", len(secret), secret_fingerprint(secret),
+                ", had spaces/newlines around it" if configured != secret else "")
+    return False
 
 
 def send_text(to: str, body: str) -> None:

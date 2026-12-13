@@ -209,6 +209,24 @@ def test_signature_checked_when_secret_set(client, monkeypatch):
     assert ok.status_code == 200
 
 
+def test_signature_ignores_whitespace_around_secret(client, monkeypatch, caplog):
+    from app import whatsapp
+    from app.config import Settings
+    monkeypatch.setattr(whatsapp, "get_settings", lambda: Settings(whatsapp_app_secret=" shh\n"))
+    body = json.dumps(image_payload("wamid.w")).encode()
+    sig = "sha256=" + hmac.new(b"shh", body, hashlib.sha256).hexdigest()
+    ok = client.post("/webhook", content=body, headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig})
+    assert ok.status_code == 200
+
+    bad = "sha256=" + hmac.new(b"other", body, hashlib.sha256).hexdigest()
+    with caplog.at_level("WARNING"):
+        r = client.post("/webhook", content=body,
+                        headers={"Content-Type": "application/json", "X-Hub-Signature-256": bad})
+    assert r.status_code == 401
+    assert "has 3 chars" in caplog.text and whatsapp.secret_fingerprint("shh") in caplog.text
+    assert "had spaces/newlines" in caplog.text and "shh" not in caplog.text
+
+
 def text_payload(body, mid="wamid.txt"):
     return {"entry": [{"changes": [{"value": {"messages": [
         {"id": mid, "from": "919800000000", "type": "text", "text": {"body": body}}]}}]}]}
