@@ -44,9 +44,11 @@ Free projects pause after about a week without activity. The finale is 27 Dec: o
 2. Fill in the secrets it asks for: WhatsApp token, phone number ID, app secret, Gemini key and model,
    Supabase URL and service key, Sarvam key, and a dashboard password.
    `API_TOKEN` and `WHATSAPP_VERIFY_TOKEN` are generated for you.
-3. Both services use the paid **Starter** plan: a free instance sleeps after 15 minutes and the first
-   WhatsApp reply then takes up to a minute. Check current prices on Render's pricing page. If money
-   is tight, put only the dashboard on Free.
+3. Both services use Render's **Free** plan (no card needed). A free instance sleeps after about
+   15 minutes without traffic, and the first request after that waits for it to wake (up to a minute).
+   On wake the API restarts: with `DEMO_SEED=1` the demo ledger is seeded again, but without Supabase
+   any bills sent earlier are gone. Before going on stage, open `/health` and the dashboard, then run the
+   smoke test (step 6) so both are awake. For a real shop, switch `plan:` to `starter` in `render.yaml`.
 4. Wait for both deploys to go green. Note the API URL, e.g. `https://munshi-api-xxxx.onrender.com`.
 
 ## 5. Connect the webhook (5 min)
@@ -84,8 +86,18 @@ From a verified phone, message the test number:
 3. The demo bills in `fixtures/bills/demo/` → posted, review, duplicate, review (see `REHEARSAL.md`).
 4. Open the dashboard URL, sign in, and check that the bill appears.
 
-If nothing comes back: Render → munshi-api → Logs. "WhatsApp send failed 400/131030" means the phone
-isn't in the test number's recipient list.
+If nothing comes back, check `GET /api/whatsapp/status` (header `X-API-Key: <API_TOKEN>`) before reading
+logs. It says whether the token works (Meta's own answer, never the token) and lists recent webhook
+deliveries and failed replies, with Meta's error. What each symptom meant when we set this up (13 Dec):
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Meta: "callback URL or verify token couldn't be validated", log shows `GET /webhook … 200` | Free instance was waking up; Meta timed out | Click **Verify and save** again once the service is Live |
+| `POST /webhook … 401`, log `signature mismatch … fingerprint …` | `WHATSAPP_APP_SECRET` is not the secret of the app that owns the webhook | Copy (or reset) App settings → Basic → App secret of *that* app |
+| Dashboard **Test** reaches the webhook, real messages never do (`events` stays empty) | App unpublished, or the WhatsApp account not subscribed to the app | Publish the app (privacy policy: `PRIVACY.md`); then `POST /<WABA_ID>/subscribed_apps` with the token |
+| `token_check` fails with code 190 "Session has expired" | The API Setup token lasts 24 h | Use a system-user token with expiry **Never** (step 3) |
+| `send_failed` with 131030 | Phone not in the test number's recipient list | API Setup → **To** → add and verify the number |
+| `send_failed` with 400 and nothing else wrong | Token pasted with extra text | Re-paste; Munshi strips spaces and a `Bearer ` prefix |
 
 ## Demo-day checklist
 - [ ] Message the bot from the demo phone within 24 h before going on stage.

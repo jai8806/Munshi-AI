@@ -67,6 +67,18 @@ def test_clean_bill_posts_to_ledger():
     assert [a["action"] for a in store.audit_log] == ["posted"]
 
 
+def test_bill_level_tax_missing_posts_tax_from_lines():
+    lines = [TaxLine(rate_percent=5, taxable_value=8000, cgst=200, sgst=200),
+             TaxLine(rate_percent=18, taxable_value=4200, cgst=378, sgst=378)]
+    store = MemoryStore()
+    r = run(store, FakeExtractor(extraction(tax_lines=lines, taxable_value=12200, cgst=None, sgst=None,
+                                            total_amount=13356)), 1)
+    assert r.status == "posted" and r.issues == []
+    entry = store.ledger[0]
+    # ITC on the ledger comes from the lines, not zero.
+    assert (entry["cgst"], entry["sgst"]) == ("578.00", "578.00")
+
+
 def test_duplicate_never_posted_twice():
     store = MemoryStore()
     ext = FakeExtractor(extraction(), extraction(invoice_number="SLT 26-27 42"))
@@ -197,6 +209,32 @@ def test_signature_checked_when_secret_set(client, monkeypatch):
     assert ok.status_code == 200
 
 
+def test_signature_ignores_whitespace_around_secret(client, monkeypatch, caplog):
+    from app import whatsapp
+    from app.config import Settings
+    monkeypatch.setattr(whatsapp, "get_settings", lambda: Settings(whatsapp_app_secret=" shh\n"))
+    body = json.dumps(image_payload("wamid.w")).encode()
+    sig = "sha256=" + hmac.new(b"shh", body, hashlib.sha256).hexdigest()
+    ok = client.post("/webhook", content=body, headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig})
+    assert ok.status_code == 200
+
+    bad = "sha256=" + hmac.new(b"other", body, hashlib.sha256).hexdigest()
+    with caplog.at_level("WARNING"):
+        r = client.post("/webhook", content=body,
+                        headers={"Content-Type": "application/json", "X-Hub-Signature-256": bad})
+    assert r.status_code == 401
+    assert "has 3 chars" in caplog.text and whatsapp.secret_fingerprint("shh") in caplog.text
+    assert "had spaces/newlines" in caplog.text and "shh" not in caplog.text
+
+
+def test_whatsapp_token_cleaned_of_paste_noise(monkeypatch):
+    from app import whatsapp
+    from app.config import Settings
+    for raw in ("EAAtoken", " EAAtoken\n", "Bearer EAAtoken", "Bearer EAAtoken \n"):
+        monkeypatch.setattr(whatsapp, "get_settings", lambda raw=raw: Settings(whatsapp_token=raw))
+        assert whatsapp._auth() == {"Authorization": "Bearer EAAtoken"}
+
+
 def text_payload(body, mid="wamid.txt"):
     return {"entry": [{"changes": [{"value": {"messages": [
         {"id": mid, "from": "919800000000", "type": "text", "text": {"body": body}}]}}]}]}
@@ -222,3 +260,45 @@ def test_reconcile_api(client):
     seed_demo_ledger(client.store)
     body = client.get("/api/reconcile").json()
     assert body["itc_at_risk"] == "4320.00" and len(body["nudges"]) == 3 and body["simulated"] is True
+
+
+
+def test_webhook_outcomes_recorded(client, monkeypatch):
+    from app import whatsapp
+    from app.config import Settings
+    whatsapp.EVENTS.clear()
+    monkeypatch.setattr(whatsapp, "get_settings", lambda: Settings(whatsapp_app_secret="shh"))
+    body = json.dumps(text_payload("hi", mid="wamid.st")).encode()
+    client.post("/webhook", content=body, headers={"Content-Type": "application/json"})
+    sig = "sha256=" + hmac.new(b"shh", body, hashlib.sha256).hexdigest()
+    client.post("/webhook", content=body, headers={"Content-Type": "application/json", "X-Hub-Signature-256": sig})
+    ev = list(whatsapp.EVENTS)
+    assert [e["kind"] for e in ev] == ["webhook_rejected", "webhook_ok", "message_received"]
+    assert ev[0]["reason"] == "no signature header"
+    assert ev[2] == {**ev[2], "type": "text", "sender": "…0000"}
+
+
+def test_send_failure_recorded_with_meta_error(monkeypatch):
+    from app import whatsapp
+    from app.config import Settings
+    whatsapp.EVENTS.clear()
+
+    class Resp:
+        status_code, text = 400, '{"error":{"code":131030,"message":"Recipient not in allowed list"}}'
+        def raise_for_status(self): raise RuntimeError("400")
+    monkeypatch.setattr(whatsapp, "get_settings", lambda: Settings(whatsapp_token="EAAx", whatsapp_phone_number_id="1"))
+    monkeypatch.setattr(whatsapp.httpx, "post", lambda *a, **k: Resp())
+    with pytest.raises(RuntimeError):
+        whatsapp.send_text("919800001234", "hello")
+    e = whatsapp.EVENTS[-1]
+    assert e["kind"] == "send_failed" and e["to"] == "…1234" and "131030" in e["error"]
+    assert "EAAx" not in json.dumps(list(whatsapp.EVENTS))
+
+
+def test_whatsapp_status_endpoint(client, monkeypatch):
+    from app import whatsapp
+    whatsapp.EVENTS.clear()
+    whatsapp.note("sent", to="…1234")
+    monkeypatch.setattr(whatsapp, "check_token", lambda: {"ok": True})
+    r = client.get("/api/whatsapp/status").json()
+    assert r["token_check"] == {"ok": True} and r["events"][0]["kind"] == "sent"

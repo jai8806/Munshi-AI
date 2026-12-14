@@ -80,6 +80,29 @@ def check_rate(rate: Decimal, invoice_date: Optional[str]) -> Optional[Issue]:
     return Issue("unknown_rate", f"{rate}% is not a GST rate", "tax_lines")
 
 
+def fill_tax_totals_from_lines(bill: BillExtraction) -> BillExtraction:
+    """Fill bill-level CGST/SGST/IGST left empty by the model with the sum of its tax lines.
+
+    Some models read every per-rate line but leave the bill-level tax fields null; the total
+    check and the ledger row would then see zero tax. A field that was read is never overwritten,
+    so a printed total that disagrees with the lines still fails check_tax_math. Each line is
+    still checked against its rate there.
+    """
+    filled: dict = {}
+    for name in ("cgst", "sgst", "igst"):
+        if getattr(bill, name) is not None:
+            continue
+        values = [money(getattr(line, name)) for line in bill.tax_lines]
+        values = [v for v in values if v is not None]
+        if values:
+            filled[name] = float(sum(values, Decimal("0.00")))
+    if not filled:
+        return bill
+    note = f"{', '.join(n.upper() for n in filled)} total(s) not read; filled from tax lines"
+    notes = f"{bill.notes}; {note}" if bill.notes else note
+    return bill.model_copy(update={**filled, "notes": notes})
+
+
 def check_tax_math(bill: BillExtraction, buyer_gstin: Optional[str]) -> list[Issue]:
     """Taxable x rate = tax per line; lines sum to totals; totals add up to the grand total.
 

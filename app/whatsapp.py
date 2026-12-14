@@ -8,12 +8,26 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+from collections import deque
+from datetime import datetime, timezone
 
 import httpx
 
 from app.config import get_settings
 
 log = logging.getLogger(__name__)
+
+# Recent webhook and send outcomes, newest last, for GET /api/whatsapp/status. In memory only:
+# a restart clears it. Phone numbers are cut to their last 4 digits; secrets and tokens never go in.
+EVENTS: deque = deque(maxlen=40)
+
+
+def note(kind: str, **detail) -> None:
+    EVENTS.append({"at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "kind": kind, **detail})
+
+
+def last4(number: str | None) -> str:
+    return f"…{number[-4:]}" if number else "?"
 
 
 def _graph(path: str) -> str:
@@ -22,18 +36,37 @@ def _graph(path: str) -> str:
 
 
 def _auth() -> dict:
-    return {"Authorization": f"Bearer {get_settings().whatsapp_token}"}
+    # Strip what a paste into the host's env editor tends to add: whitespace, or a "Bearer " prefix.
+    token = get_settings().whatsapp_token.strip().removeprefix("Bearer ").strip()
+    return {"Authorization": f"Bearer {token}"}
+
+
+def secret_fingerprint(secret: str) -> str:
+    """First 8 hex of SHA-256: lets you compare two secrets in a log without printing either."""
+    return hashlib.sha256(secret.encode()).hexdigest()[:8]
 
 
 def verify_signature(raw_body: bytes, header: str | None) -> bool:
     """Check X-Hub-Signature-256. If no app secret is configured (local dev), accept."""
-    secret = get_settings().whatsapp_app_secret
+    configured = get_settings().whatsapp_app_secret
+    secret = configured.strip()   # a space or newline pasted into the host's env editor breaks every check
     if not secret:
         return True
     if not header or not header.startswith("sha256="):
+        log.warning("webhook rejected: no X-Hub-Signature-256 header")
+        note("webhook_rejected", reason="no signature header")
         return False
     expected = hmac.new(secret.encode(), raw_body, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, header.removeprefix("sha256="))
+    if hmac.compare_digest(expected, header.removeprefix("sha256=")):
+        return True
+    # Never log the secret. Length (an app secret is 32), a fingerprint and stray whitespace are enough
+    # to tell a wrong value from a mangled one.
+    log.warning("webhook rejected: signature mismatch. WHATSAPP_APP_SECRET has %d chars (Meta's are 32), "
+                "fingerprint %s%s", len(secret), secret_fingerprint(secret),
+                ", had spaces/newlines around it" if configured != secret else "")
+    note("webhook_rejected", reason="signature mismatch", secret_chars=len(secret),
+         secret_fingerprint=secret_fingerprint(secret))
+    return False
 
 
 def send_text(to: str, body: str) -> None:
@@ -47,6 +80,9 @@ def send_text(to: str, body: str) -> None:
     if r.status_code >= 400:
         # Most common: recipient not in the test number's allowed list, or 24h window closed.
         log.error("WhatsApp send failed %s: %s", r.status_code, r.text)
+        note("send_failed", to=last4(to), status=r.status_code, error=r.text[:500])
+    else:
+        note("sent", to=last4(to))
     r.raise_for_status()
 
 
@@ -79,3 +115,20 @@ def download_media(media_id: str) -> tuple[bytes, str]:
     data = httpx.get(info["url"], headers=_auth(), timeout=60, follow_redirects=True)
     data.raise_for_status()
     return data.content, info.get("mime_type", "image/jpeg")
+
+
+def check_token() -> dict:
+    """Ask Meta about the configured phone number with the configured token. Says whether the token
+    works; returns Meta's answer, never the token."""
+    s = get_settings()
+    if not (s.whatsapp_token and s.whatsapp_phone_number_id):
+        return {"ok": False, "detail": "WHATSAPP_TOKEN or WHATSAPP_PHONE_NUMBER_ID not set"}
+    t = s.whatsapp_token.strip().removeprefix("Bearer ").strip()
+    try:
+        r = httpx.get(_graph(s.whatsapp_phone_number_id), headers=_auth(),
+                      params={"fields": "display_phone_number,status"}, timeout=20)
+    except httpx.HTTPError as e:
+        return {"ok": False, "detail": f"request failed: {e}"}
+    return {"ok": r.status_code == 200, "status": r.status_code, "meta_response": r.text[:500],
+            "token_chars": len(t), "token_starts_with_EAA": t.startswith("EAA"),
+            "token_had_extra_text": t != s.whatsapp_token}

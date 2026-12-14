@@ -42,14 +42,18 @@ fixtures/bills/ | fixtures/gstr2b_mock.json (real GSTR-2B structure,
 2. [x] Gemini extraction -> validators -> ledger row
 3. [~] Dedupe + wrong-GSTIN flagged, low confidence -> review queue. SIMULATED demo bills in fixtures/bills/demo
    (scripts/make_demo_bills.py, tests/test_bill_fixtures.py); scripts/check_bills.py runs them and
-   fixtures/bills/real/ (gitignored) through real Gemini. Left: run it with a key on real photos.
+   fixtures/bills/real/ (gitignored) through real Gemini. Demo bills pass 4/4 with gemini-3.8-flash (13 Dec).
+   Left: run it on real photos.
 4. [x] Reconcile vs mock 2B -> "Rs X ITC at risk" + supplier nudge draft
 5. [x] Streamlit: review queue, ledger, ITC table, audit log
 6. [x] Reconciliation agent (app/agent_client.py): Lyzr -> Gemini -> code summary, number guard on every reply; tools spec via scripts/export_lyzr_tools.py; instructions in lyzr/reconciliation_agent.md
 7. [x] GSTR-3B totals + JSON export, late-fee calculator (app/returns.py)
 8. [x] Bulbul voice reply in Flow 1 (app/voice.py: template text -> Sarvam WAV -> ffmpeg OGG/Opus -> WhatsApp audio; VOICE_REPLIES=1)
-9. [~] Deploy (render.yaml, Dockerfiles, DEPLOY.md, scripts/smoke_deployed.py --rehearsal ready; not yet deployed),
-   rehearse with REHEARSAL.md, record video. Demo voice is Hindi (VOICE_LANGUAGE=hi-IN), decided 11 Dec.
+9. [~] Deployed 13 Dec on Render free plan (API only, branch of PR #4); smoke test --rehearsal passes, Lyzr answers live.
+   WhatsApp: webhook verified, secret and phone number ID OK; blocked on a permanent (system-user) token and
+   subscribing the WhatsApp account to the app (DEPLOY.md, step 7 table). Debug with GET /api/whatsapp/status.
+   Left: dashboard service, Supabase, Sarvam key, rehearse with REHEARSAL.md, record video.
+   Demo voice is Hindi (VOICE_LANGUAGE=hi-IN), decided 11 Dec.
 
 ## Late fee and interest (app/returns.py, rules.json)
 Two separate charges. Late fee: Rs 25/day per Act (CGST, SGST), Rs 10/day per Act for nil returns,

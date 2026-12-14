@@ -12,6 +12,7 @@ from app.validators import (
     validate_bill,
     validate_gstin,
     check_tax_math,
+    fill_tax_totals_from_lines,
 )
 
 # Real, publicly listed GSTINs (checksum verified against the portal algorithm).
@@ -126,6 +127,43 @@ def test_multi_rate_bill():
                         TaxLine(rate_percent=18, taxable_value=3000, cgst=270, sgst=270)],
              taxable_value=5000, cgst=320, sgst=320, total_amount=5640)
     assert check_tax_math(b, KA_BUYER) == []
+
+
+# Shape of fixtures/bills/demo/01_clean.png as gemini-3.8-flash reads it: lines right, bill-level tax null.
+TWO_RATE_LINES = [TaxLine(rate_percent=5, taxable_value=8000, cgst=200, sgst=200),
+                  TaxLine(rate_percent=18, taxable_value=4200, cgst=378, sgst=378)]
+
+
+def test_missing_bill_level_tax_filled_from_lines():
+    b = bill(tax_lines=TWO_RATE_LINES, taxable_value=12200, cgst=None, sgst=None, igst=None,
+             total_amount=13356)
+    filled = fill_tax_totals_from_lines(b)
+    assert (filled.cgst, filled.sgst, filled.igst) == (578.0, 578.0, None)
+    assert "CGST, SGST" in filled.notes
+    assert check_tax_math(filled, KA_BUYER) == []
+    assert b.cgst is None  # the original is not modified
+
+
+def test_inter_state_igst_filled_from_lines():
+    b = bill(supplier_gstin=MH_SUPPLIER, tax_lines=[TaxLine(rate_percent=18, taxable_value=10000, igst=1800)],
+             cgst=None, sgst=None, igst=None)
+    filled = fill_tax_totals_from_lines(b)
+    assert (filled.cgst, filled.sgst, filled.igst) == (None, None, 1800.0)
+    assert check_tax_math(filled, KA_BUYER) == []
+
+
+def test_read_bill_level_tax_never_overwritten():
+    # Header CGST read as 500: the fallback must not hide the disagreement with the lines.
+    b = bill(tax_lines=TWO_RATE_LINES, taxable_value=12200, cgst=500, sgst=None, total_amount=13356)
+    filled = fill_tax_totals_from_lines(b)
+    assert (filled.cgst, filled.sgst) == (500.0, 578.0)
+    assert [i.code for i in check_tax_math(filled, KA_BUYER)] == ["total_mismatch"]
+
+
+def test_fill_without_lines_leaves_bill_unchanged():
+    b = bill(tax_lines=[], cgst=None, sgst=None)
+    assert fill_tax_totals_from_lines(b) is b
+    assert [i.code for i in check_tax_math(b, KA_BUYER)] == ["total_mismatch"]
 
 
 def test_lines_not_summing_to_taxable_flagged():

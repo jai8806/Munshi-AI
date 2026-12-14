@@ -18,6 +18,7 @@ from app.models import BillExtraction, Issue, ProcessResult, inr, money  # noqa:
 from app.validators import (
     dedupe_key,
     find_duplicate,
+    fill_tax_totals_from_lines,
     find_near_duplicate_image,
     normalize_gstin,
     validate_bill,
@@ -117,6 +118,8 @@ def process_bill(image: bytes, mime_type: str, *, store: Store, extractor: Extra
         return ProcessResult(bill_id, "rejected", empty, [],
                              "❌ Sorry, I couldn't read that bill. Please send a clearer, straight-on photo in good light.")
 
+    # Before validation, so the total check, the ledger row and the ITC all use the same tax figures.
+    extraction = fill_tax_totals_from_lines(extraction)
     issues = validate_bill(extraction, buyer_gstin, today)
     key = dedupe_key(extraction.supplier_gstin, extraction.invoice_number, extraction.total_amount)
     fields = {**bill_row_fields(extraction), "dedupe_key": key, "issues": [i.as_dict() for i in issues]}

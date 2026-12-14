@@ -140,6 +140,12 @@ def audit(limit: int = 200):
     return get_store().audit_entries(limit)
 
 
+@router.get("/whatsapp/status")
+def whatsapp_status():
+    """Debug WhatsApp without reading host logs: does the token work, and what happened recently."""
+    return {"token_check": whatsapp.check_token(), "events": list(whatsapp.EVENTS)}
+
+
 @router.get("/reconcile")
 def reconcile_api():
     """ITC at risk, supplier-wise. Used by the dashboard and as a Lyzr agent tool."""
